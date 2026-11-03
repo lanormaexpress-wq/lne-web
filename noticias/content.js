@@ -4,8 +4,8 @@
     else root.LNENewsContent = api;
 })(globalThis, function () {
     'use strict';
-    const states = ['borrador', 'revision', 'aprobado', 'publicado'];
-    const labels = { borrador:'Borrador', revision:'En revisión', aprobado:'Aprobado', publicado:'Publicado' };
+    const states = ['borrador', 'revision', 'aprobado', 'publicado', 'archivado', 'papelera'];
+    const labels = { borrador:'Borrador', revision:'En revisión', aprobado:'Aprobado', publicado:'Publicado', archivado:'Archivado (privado)', papelera:'Papelera' };
     const slugify = text => String(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 140);
     function text(value, max, required = false) {
         if (typeof value !== 'string' || value.length > max || required && !value.trim()) throw Error(`Texto inválido (máximo ${max} caracteres).`);
@@ -30,7 +30,8 @@
         if (!path) throw Error('La imagen debe pertenecer al Storage local de Noticias.');
         const x = Number(value.x ?? 50), y = Number(value.y ?? 50);
         if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || x > 100 || y < 0 || y > 100) throw Error('Encuadre de imagen inválido.');
-        return { path, alt:text(value.alt || '', 300), caption:text(value.caption || '', 500), x, y };
+        const size = ['full', 'medium', 'small'].includes(value.size) ? value.size : 'full';
+        return { path, alt:text(value.alt || '', 300), caption:text(value.caption || '', 2000), x, y, size };
     }
     function runs(value) {
         if (!Array.isArray(value) || value.length > 500) throw Error('Formato de párrafo inválido.');
@@ -77,11 +78,22 @@
         }
     }
     function figure(info, cover = false) {
-        const fig = node('figure', '', cover ? 'lne-news-detail-cover' : 'news-inline-image');
+        const sizeClass = cover ? '' : ` news-inline-image-${info?.size || 'full'}`;
+        const fig = node('figure', '', (cover ? 'lne-news-detail-cover' : 'news-inline-image') + sizeClass);
         if (!info || !media(info.path)) return fig;
         const img = node('img'); img.src = media(info.path); img.alt = info.alt || '';
         img.style.objectPosition = `${Number(info.x) || 0}% ${Number(info.y) || 0}%`;
-        fig.append(img); if (info.caption) fig.append(node('figcaption', info.caption)); return fig;
+        fig.append(img);
+        if (info.caption) {
+            const cap = node('figcaption');
+            const lines = String(info.caption).split('\n');
+            for (let i = 0; i < lines.length; i++) {
+                if (i > 0) cap.append(document.createElement('br'));
+                cap.append(document.createTextNode(lines[i]));
+            }
+            fig.append(cap);
+        }
+        return fig;
     }
     function body(doc) {
         const container = node('div', '', 'lne-news-prose');
