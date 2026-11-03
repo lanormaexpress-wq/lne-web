@@ -30,3 +30,8 @@ db.properties
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+tests/noticias-output/
+dev/news-supabase/
+.news-local-credentials.json
+!.env.news.example
+.news-demo/

@@ -13,6 +13,8 @@
     <link rel="stylesheet" href="/admin-v2.css?v=4.2.2">
     <link rel="stylesheet" href="/admin-summary-integration.css?v=6">
     <link rel="stylesheet" href="/admin-users.css?v=2">
+    <link rel="stylesheet" href="/noticias/admin.css?v=2">
+    <link rel="stylesheet" href="/noticias/noticias.css?v=2">
 </head>
 <body>
     <div id="admin-loading" class="admin-loading" role="status">
@@ -57,6 +59,7 @@
                 <button class="admin-tab" type="button" data-admin-section="converter"><i class="fa-solid fa-file-import"></i> Conversor jurídico</button>
                 <a class="admin-tab" href="/admin/resumenes/editor" data-admin-section="summaries">Editor de resúmenes</a>
                 <button id="users-tab" class="admin-tab owner-only" type="button" data-admin-section="users"><i class="fa-solid fa-users-gear"></i> Usuarios</button>
+                <button class="admin-tab" type="button" data-admin-section="news" hidden>Noticias</button>
             </nav>
             <div class="account-area">
                 <div><span>Sesión activa</span><strong id="user-email"></strong></div>
@@ -198,6 +201,7 @@
                     </section>
                 </div>
             </section>
+            <section id="news-section" class="workspace admin-section news-workspace" hidden aria-label="Administración de Noticias"></section>
             <section id="converter-section" class="workspace admin-section converter-section" hidden>
                 <div class="converter-phase-banner">
                     <div><span class="eyebrow">FASE 1 · ENTORNO AISLADO</span><h1>Conversor jurídico original</h1></div>
@@ -258,7 +262,10 @@
     <script src="/admin-session.js?v=document-isolation-1"></script>
     <script src="/admin-permission-catalog.js?v=2"></script>
     <script src="/admin-users.js?v=3-self-name"></script>
-    <script src="/admin.js?v=central-identity-2"></script>
+    <script src="/noticias/content.js?v=2"></script>
+    <script src="/noticias/admin-local-auth.js?v=2"></script>
+    <script src="/noticias/admin.js?v=2"></script>
+    <script src="/admin.js?v=news-2"></script>
     <script src="/admin-summary-integration.js?v=security-1"></script>
     <script src="/admin-summary-tools.js?v=security-1"></script>
     <script src="/formacion.js"></script>
