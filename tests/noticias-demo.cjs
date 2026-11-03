@@ -38,7 +38,7 @@ async function main() {
     await page.goto(base+'/noticias/tramites-lenguaje-cercano');await page.locator('.lne-news-detail').waitFor();
     assert.match(await page.locator('.news-demo-banner').innerText(),/MODO DEMOSTRACIÓN — SIN PUBLICACIÓN REAL/);
     const before = page.url();await page.locator('a[href^="https://"]').first().evaluate(a=>a.click());assert.equal(page.url(),before);assert.match(await page.locator('#news-demo-offline').innerText(),/deshabilitados/);
-    await page.goto(base+'/noticias');await page.locator('.lne-news-row').last().waitFor();assert.equal(await page.locator('.lne-news-feature,.lne-news-row').count(),4);
+    await page.goto(base+'/noticias');await page.locator('.lne-news-row').last().waitFor();assert.equal(await page.locator('.lne-news-feature,.lne-news-row').count(),7);
     await page.evaluate(async()=>Promise.all([...document.querySelectorAll('.lne-news img')].map(img=>img.decode())));await page.screenshot({path:path.join(output,'demo-noticias.png'),fullPage:true});
     await page.locator('.news-demo-banner a[href="/admin/noticias"]').click();await page.locator('#news-demo-enter:visible').waitFor();await page.locator('#news-demo-enter').click();await page.locator('.news-inbox').waitFor();
     assert.match(await page.locator('#user-email').innerText(),/demo@lne.local/);
@@ -64,7 +64,7 @@ async function main() {
     await page.getByRole('button',{name:'Previsualizar',exact:true}).click();await page.locator('.news-preview-dialog[open]').waitFor();assert.match(await page.locator('.news-preview-dialog').innerText(),/Publicación local editada/);await page.locator('.news-preview-dialog').getByRole('button',{name:'Cerrar',exact:true}).click();
     for(const [state,label] of [['revision','Enviar a revisión'],['aprobado','Aprobar'],['publicado','Publicar en demo']]){await page.getByRole('button',{name:label,exact:true}).click();await page.locator('.news-editor-status').filter({hasText:'Estado: '+{revision:'En revisión',aprobado:'Aprobado',publicado:'Publicado'}[state]}).waitFor();}
     await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:path.join(output,'demo-editor.png'),fullPage:true});
-    await page.goto(base+'/noticias');await page.locator('.lne-news-feature h2').filter({hasText:'Publicación local editada'}).waitFor();assert.equal(await page.locator('.lne-news-feature,.lne-news-row').count(),4);
+    await page.goto(base+'/noticias');await page.locator('.lne-news-feature h2').filter({hasText:'Publicación local editada'}).waitFor();assert.equal(await page.locator('.lne-news-feature,.lne-news-row').count(),7);
     await page.locator('.lne-news-feature .lne-news-read').click();await page.locator('.lne-news-detail').waitFor();assert.match(await page.locator('.lne-news-prose').innerText(),/párrafo también se modificó/);
     const source = await page.locator('.lne-news-detail-cover img').getAttribute('src'), media = await fetch(base+source);assert.equal(media.status,200);assert.equal(Buffer.from(await media.arrayBuffer()).length,fs.statSync(path.join(root,'assets','imagenes','logo5.png')).size);
     passed.push('Administrador real del módulo con transporte local: acceso por botón, crear, formato, imagen, guardar, recargar, editar, cambiar portada, previsualizar, revisar, aprobar y publicar en Noticias');

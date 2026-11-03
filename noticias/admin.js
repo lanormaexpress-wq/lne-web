@@ -128,10 +128,15 @@
     }
     function preview(doc) {
         let validated; try { validated = C.validate(doc); } catch (error) { alert(error.message); return; }
+        try {
+            sessionStorage.setItem('lne_news_preview', JSON.stringify(validated));
+            localStorage.setItem('lne_news_preview', JSON.stringify(validated));
+        } catch (_) {}
+        try { window.open('/noticias/preview', '_blank'); } catch (_) {}
         const dialog = el('dialog', '', 'news-preview-dialog'), bar = el('div', '', 'news-preview-controls');
-        bar.append(el('strong', 'Vista previa · Sin publicar'), button('Cerrar', () => dialog.close()));
+        bar.append(el('strong', 'Vista previa — Sin publicar', 'news-preview-badge'), button('Cerrar', () => dialog.close()));
         const page = el('div', '', 'lne-news'), article = el('article', '', 'lne-news-detail'), heading = el('div', '', 'lne-news-article-heading');
-        heading.append(el('p', validated.category, 'lne-news-eyebrow'), el('h1', validated.title), el('p', validated.subtitle || validated.summary, 'lne-news-lead'), el('p', validated.author_name, 'lne-news-byline'));
+        heading.append(el('p', validated.category, 'lne-news-eyebrow'), el('h1', validated.title), el('p', validated.subtitle || validated.summary, 'lne-news-lead'), el('p', `Por ${validated.author_name || 'Redacción editorial'} · La Norma Express`, 'lne-news-byline'));
         article.append(heading, C.figure(validated.cover, true), C.body(validated)); page.append(article); dialog.append(bar,page); document.body.append(dialog); dialog.onclose = () => dialog.remove(); dialog.showModal();
     }
     function editor(row) {

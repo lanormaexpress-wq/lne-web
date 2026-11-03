@@ -19,7 +19,11 @@
     function assetPath(value) {
         return typeof value === 'string' && /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(?:png|jpg|webp)$/.test(value) ? value : '';
     }
-    function media(path) { return assetPath(path) ? `/api/news/media/${path}` : ''; }
+    function media(path) {
+        if (assetPath(path)) return `/api/news/media/${path}`;
+        if (typeof path === 'string' && /^\/(?:noticias|assets)\/.*\.(?:svg|png|jpg|webp)$/i.test(path)) return path;
+        return '';
+    }
     function image(value) {
         if (!value) return null;
         const path = assetPath(value.path);

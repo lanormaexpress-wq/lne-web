@@ -37,13 +37,13 @@ server.listen(0,'127.0.0.1',async()=>{
   await context.route('**/*',route=>{if(!allowedOrigins.has(new URL(route.request().url()).origin)){remote.push(route.request().url());return route.abort();}return route.continue();});
   const page=await context.newPage();page.on('pageerror',error=>errors.push(error.message));page.on('dialog',dialog=>dialog.accept());
   await page.goto(base+'/noticias');await page.locator('.lne-news-row').last().waitFor();
-  assert.equal(await page.locator('.lne-news-feature').count(),1);assert.equal(await page.locator('.lne-news-row').count(),3);
-  assert.equal(new Set(await page.locator('.lne-news-feature h2 a,.lne-news-row h2 a').evaluateAll(links=>links.map(a=>a.href))).size,4);
-  await page.locator('.lne-news-archive-link').click();await page.locator('.lne-news-pagination').waitFor();assert.equal(await page.locator('.lne-news-row').count(),2);
+  assert.equal(await page.locator('.lne-news-feature').count(),1);assert.equal(await page.locator('.lne-news-row').count(),6);
+  assert.equal(new Set(await page.locator('.lne-news-feature h2 a,.lne-news-row h2 a').evaluateAll(links=>links.map(a=>a.href))).size,7);
+  await page.locator('.lne-news-archive-link').click();await page.locator('.lne-news-pagination').waitFor();assert.equal(await page.locator('.lne-news-row').count(),12);
   await page.goto(base+'/noticias');await page.locator('.lne-news-feature').waitFor();
   await page.evaluate(()=>window.__newsSpa='persistent');await page.locator('.lne-news-feature .lne-news-read').click();await page.locator('.lne-news-detail').waitFor();assert.equal(await page.evaluate(()=>window.__newsSpa),'persistent');
   await page.goBack();await page.locator('.lne-news-feature').waitFor();await page.goForward();await page.locator('.lne-news-detail').waitFor();await page.reload();await page.locator('.lne-news-detail').waitFor();
-  passed.push('Portada con exactamente cuatro noticias distintas, archivo sin borrar anteriores, detalle, historial SPA y recarga');
+  passed.push('Portada con exactamente siete noticias distintas, archivo sin borrar anteriores con paginación de 12, detalle, historial SPA y recarga');
   await page.goto(base+'/admin/noticias');await page.locator('#login-view:not([hidden])').waitFor();
   await page.locator('#login-email').fill('owner@test.local');await page.locator('#login-password').fill('test-only-password');await page.locator('#login-submit').click();
   await page.locator('.news-inbox').waitFor();assert.equal(await page.locator('[data-admin-section="news"]:visible').count(),1);

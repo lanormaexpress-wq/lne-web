@@ -8,6 +8,7 @@
     "demo:noticias": "node scripts/noticias-demo.cjs",
     "test:news:demo": "node tests/noticias-demo.cjs",
     "test:noticias": "node tests/noticias-local.cjs",
+    "test:news:editorial": "node tests/noticias-editorial-verification.cjs",
     "news:setup": "node scripts/news-setup.cjs",
     "news:doctor": "node scripts/news-doctor.cjs",
     "news:create-owner": "node scripts/news-create-owner.cjs",
