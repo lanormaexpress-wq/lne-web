@@ -264,6 +264,7 @@
     const list = document.createElement('dialog'); list.className = 'summary-selection-dialog';
     list.innerHTML = `<header><h2>RESÚMENES</h2><button type="button" data-close aria-label="Cerrar">×</button></header>
       <nav><button data-filter="BORRADOR">BORRADORES</button> <button data-filter="EN_REVISION">EN REVISIÓN</button> <button data-filter="PUBLICADO">PUBLICADOS</button></nav>
+      <nav data-authors aria-label="Autores en revisión" hidden></nav>
       <p data-list-status role="status"></p><div data-documents></div><button data-more hidden>Ver más</button>`;
     document.body.appendChild(list);
     list.querySelector('[data-close]').onclick = () => list.close();
@@ -283,7 +284,7 @@
         } catch (error) { withdrawal.querySelector('[data-withdraw-status]').textContent = error.message; }
         finally { event.target.disabled = false; }
     };
-    let listStatus = 'BORRADOR', nextOffset = null, listGeneration = 0;
+    let listStatus = 'BORRADOR', nextOffset = null, listGeneration = 0, listAuthor = '';
     const permanent = document.createElement('dialog'); permanent.className = 'summary-selection-dialog';
     permanent.innerHTML = '<h2>¿Eliminar definitivamente este resumen?</h2><p data-delete-detail></p><p data-delete-result role="status"></p><button data-delete-cancel>Cancelar</button> <button data-delete-confirm>ELIMINAR DEFINITIVAMENTE</button>';
     document.body.appendChild(permanent);
@@ -328,12 +329,33 @@
     async function loadList(status, offset = 0) {
         const generation = ++listGeneration;
         listStatus = status;
+        list.querySelectorAll('[data-filter]').forEach(button => {
+            const selected = button.dataset.filter === status;
+            button.setAttribute('aria-pressed', String(selected));
+            button.style.cssText = selected ? 'background:#17324f;color:#fff;border:2px solid #17324f;font-weight:700;padding:7px 12px;border-radius:5px' : 'padding:7px 12px;border:2px solid #d8dee6;border-radius:5px;background:#fff;color:#17324f';
+        });
+        const folders = list.querySelector('[data-authors]');
+        folders.hidden = status !== 'EN_REVISION';
+        folders.style.display = status === 'EN_REVISION' ? 'flex' : 'none';
         const message = list.querySelector('[data-list-status]'), rows = list.querySelector('[data-documents]');
         message.textContent = 'Consultando resúmenes…';
         if (!offset) rows.replaceChildren();
         try {
-            const data = await api(`?status=${status}&offset=${offset}`); canPublish = data.canPublish;
+            const data = await api(`?status=${status}&offset=${offset}${status === 'EN_REVISION' && listAuthor ? '&author_id=' + encodeURIComponent(listAuthor) : ''}`); canPublish = data.canPublish;
             if (generation !== listGeneration) return;
+            if (status === 'EN_REVISION') {
+                folders.replaceChildren();
+                folders.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin:14px 0';
+                for (const author of [{ id: '', name: 'Todos' }, ...(data.authors || [])]) {
+                    const folder = document.createElement('button');
+                    folder.type = 'button';
+                    folder.textContent = '📁 ' + author.name;
+                    folder.setAttribute('aria-pressed', String(listAuthor === author.id));
+                    folder.style.cssText = 'padding:7px 12px;border-radius:6px;border:1px solid #c5cfdc;' + (listAuthor === author.id ? 'background:#17324f;color:white;font-weight:700' : 'background:#f3f6fa;color:#17324f');
+                    folder.onclick = () => { listAuthor = author.id; loadList('EN_REVISION'); };
+                    folders.appendChild(folder);
+                }
+            }
             nextOffset = data.nextOffset; list.querySelector('[data-more]').hidden = nextOffset === null;
             cleanup.hidden = true;
             if (data.canDeleteDocument) api('/cleanup').then(result => {
@@ -343,11 +365,14 @@
                 const article = document.createElement('article'); article.className = 'summary-workflow-row';
                 const heading = document.createElement('strong'); heading.textContent = item.title;
                 const detail = document.createElement('p');
-                detail.textContent = `${nameOf('areas', item.area_id)} · ${nameOf('courses', item.course_id)} · ${item.summary_templates?.name || 'Sin cartilla'} · Autor: ${item.author_label} · ${item.status} · ${new Date(item.updated_at).toLocaleString('es-PE')}`;
+                detail.textContent = `${nameOf('areas', item.area_id)} · ${nameOf('courses', item.course_id)} · ${item.summary_templates?.name || 'Sin cartilla'} · Autor: ${item.author_label}`;
+                const date = document.createElement('p');
+                date.style.cssText = 'margin:8px 0;color:#46576b;font-weight:600';
+                date.textContent = 'Última modificación · ' + new Date(item.updated_at).toLocaleString('es-PE');
                 if (item.status === 'PUBLICADO') detail.textContent += ` · Publicado por: ${item.published_by_label || (item.published_by === item.author_id ? item.author_label : item.published_by)} · Publicación: ${new Date(item.published_at).toLocaleString('es-PE')}`;
                 const open = document.createElement('button'); open.type = 'button'; open.textContent = item.status === 'PUBLICADO' && !data.canPublish ? 'VER PUBLICADO' : 'ABRIR / EDITAR';
                 open.onclick = () => openDocument(item.id).then(() => list.close()).catch(error => { message.textContent = error.message; });
-                article.append(heading, detail, open);
+                article.append(heading, detail, date, open);
                 if (data.canDeleteDocument) {
                     const remove = document.createElement('button'); remove.type = 'button'; remove.textContent = 'ELIMINAR DEFINITIVAMENTE';
                     remove.onclick = () => {
@@ -372,7 +397,7 @@
             message.textContent = data.documents.length ? '' : 'No hay resúmenes en este estado.';
         } catch (error) { if (generation === listGeneration) message.textContent = error.message; }
     }
-    list.querySelectorAll('[data-filter]').forEach(button => { button.onclick = () => loadList(button.dataset.filter); });
+    list.querySelectorAll('[data-filter]').forEach(button => { button.onclick = () => { listAuthor = ''; loadList(button.dataset.filter); }; });
     list.querySelector('[data-more]').onclick = () => loadList(listStatus, nextOffset);
     async function openList() {
         try {
