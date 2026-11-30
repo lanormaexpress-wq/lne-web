@@ -16,6 +16,7 @@
             const query = params.toString() ? '?' + params.toString() : '';
             return request(query);
         },
+        navigation: () => request('?navigation=1'),
         findBySlug: slug => request('/' + encodeURIComponent(slug))
     });
 })();

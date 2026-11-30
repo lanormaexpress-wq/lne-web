@@ -2,149 +2,276 @@
     'use strict';
     const root = document.getElementById('noticias-root'); if (!root) return;
     const C = window.LNENewsContent, el = C.node;
-    const date = value => {
-        try {
-            return new Intl.DateTimeFormat('es-PE', { dateStyle:'long', timeZone:'America/Lima' }).format(new Date(value));
-        } catch (_) { return value || ''; }
-    };
     const path = location.pathname.replace(/\/+$/, '');
+    if (path === '/noticias/archivo') {
+        const params = new URLSearchParams(location.search);
+        params.delete('pagina');
+        params.delete('page');
+        location.replace('/noticias' + (params.size ? '?' + params : ''));
+        return;
+    }
     const live = () => root.isConnected && location.pathname.replace(/\/+$/, '') === path;
 
     function link(label, href, className) { const a = el('a', label, className); a.href = href; return a; }
-
-    function meta(story) {
-        const div = el('div', '', 'lne-news-meta');
-        const pubDate = story.published_at || new Date().toISOString();
-        const time = el('time', date(pubDate));
-        time.dateTime = pubDate;
-        div.append(el('span', story.document.category || 'Actualidad jurídica', 'lne-news-category'), time);
-        return div;
-    }
 
     function cover(doc) {
         const img = el('img', '', 'lne-news-image');
         img.src = C.media(doc.cover?.path) || '/noticias/imagenes/justicia.svg';
         img.alt = doc.cover?.alt || doc.title || '';
         img.style.objectPosition = `${doc.cover?.x ?? 50}% ${doc.cover?.y ?? 50}%`;
+        img.style.objectFit='cover';
         img.width = 960;
         img.height = 640;
         img.loading = 'lazy';
         return img;
     }
 
-    function card(story, featured = false, modifier = '') {
-        const doc = C.validate(story.document);
-        const article = el('article', '', (featured ? 'lne-news-feature' : 'lne-news-row') + (modifier ? ` ${modifier}` : ''));
-        const picture = link('', `/noticias/${doc.slug}`, 'lne-news-cover');
-        picture.setAttribute('aria-label', `Leer: ${doc.title}`);
-        picture.append(cover(doc));
+    const repository = window.LNENewsRepository;
+    const recentLimit = 6;
 
-        const body = el('div', '', 'lne-news-card-body');
-        if (featured) body.append(el('p', 'EN PRIMER PLANO', 'lne-news-eyebrow'));
-
-        const title = el('h2');
-        title.append(link(doc.title, `/noticias/${doc.slug}`));
-
-        const byline = el('span', `Por ${doc.author_name || 'Redacción La Norma Express'}`, 'lne-news-author');
-        const metaDiv = meta(story);
-        metaDiv.append(byline);
-
-        body.append(metaDiv, title, el('p', doc.summary || doc.subtitle, 'lne-news-description'), link('Leer el análisis →', `/noticias/${doc.slug}`, 'lne-news-read'));
-        article.append(picture, body);
-        return article;
-    }
-
-    function pager(page, total, baseUrl = '/noticias/archivo', queryParams = {}) {
-        const nav = el('nav', '', 'lne-news-pagination');
-        nav.setAttribute('aria-label', 'Paginación de Noticias');
-        const totalPages = Math.max(1, Math.ceil(total / 12));
-
-        const makeUrl = p => {
-            const params = new URLSearchParams(queryParams);
-            params.set('pagina', p);
-            return `${baseUrl}?${params.toString()}`;
+    function publicNav() {
+        const nav = el('nav', '', 'lne-news-navigation');
+        nav.setAttribute('aria-label', 'Navegación editorial');
+        const links = el('div', '', 'lne-news-nav-links');
+        const params = new URLSearchParams(location.search);
+        const active = params.get('categoria') || params.get('category');
+        const latest = link('Últimas noticias', '/noticias');
+        if (!active) latest.setAttribute('aria-current','page');
+        links.append(latest);
+        const more = el('details', '', 'lne-news-nav-more');
+        const summary = el('summary', 'Más categorías');
+        more.append(summary);
+        more.addEventListener('pointerenter', event => {
+            if (event.pointerType === 'mouse') more.open = true;
+        });
+        more.addEventListener('pointerleave', event => {
+            if (event.pointerType === 'mouse' && !more.contains(document.activeElement)) more.open = false;
+        });
+        more.addEventListener('toggle', () => {
+            document.removeEventListener('pointerdown',closeMoreOutside,true);
+            if (more.open) document.addEventListener('pointerdown',closeMoreOutside,true);
+        });
+        function closeMoreOutside(event) {
+            if (!more.contains(event.target)) more.open = false;
+        }
+        more.addEventListener('click', event => {
+            if (event.target.closest('a')) more.open = false;
+        });
+        const moreLinks = el('div', '', 'lne-news-nav-more-links');
+        more.append(moreLinks);
+        for (const [index,category] of C.categories.entries()) {
+            const item = link(category, '/noticias?categoria=' + encodeURIComponent(category));
+            if (active === category) item.setAttribute('aria-current', 'page');
+            if (index >= 3) {
+                moreLinks.append(item.cloneNode(true));
+                item.classList.add('lne-news-nav-mobile-category');
+            }
+            links.append(item);
+        }
+        if (moreLinks.querySelector('[aria-current]')) more.classList.add('has-active-category');
+        if (moreLinks.childElementCount) links.append(more);
+        const menu = el('button', '☰', 'lne-news-nav-toggle');
+        menu.type = 'button';
+        menu.setAttribute('aria-label','Menú de Noticias');
+        links.id = 'lne-news-nav-links';
+        menu.setAttribute('aria-controls',links.id);
+        function setMenu(open) {
+            menu.setAttribute('aria-expanded',String(open));
+            nav.classList.toggle('is-menu-open',open);
+            more.open = false;
+        }
+        setMenu(false);
+        menu.onclick = () => setMenu(!nav.classList.contains('is-menu-open'));
+        root.addEventListener('pointerdown', event => {
+            if (nav.classList.contains('is-menu-open') && !nav.contains(event.target)) setMenu(false);
+        });
+        nav.addEventListener('keydown', event => {
+            if (event.key !== 'Escape') return;
+            if (more.open) { more.open = false; more.querySelector('summary').focus(); }
+            else if (nav.classList.contains('is-menu-open')) { setMenu(false); menu.focus(); }
+        });
+        nav.addEventListener('focusout', event => {
+            if (event.relatedTarget && !nav.contains(event.relatedTarget)) setMenu(false);
+        });
+        const form = el('form', '', 'lne-news-nav-search');
+        form.setAttribute('role','search');
+        form.setAttribute('aria-label','Buscador editorial');
+        const input = el('input');
+        input.type = 'search';
+        input.name = 'q';
+        input.value = params.get('q') || '';
+        input.placeholder = 'Buscar noticias';
+        input.setAttribute('aria-label', 'Buscar noticias');
+        const submit = el('button', '', 'lne-news-nav-submit');
+        submit.type = 'submit';
+        submit.setAttribute('aria-label','Buscar noticias');
+        const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        icon.setAttribute('viewBox','0 0 24 24');
+        icon.setAttribute('aria-hidden','true');
+        const shape = document.createElementNS(icon.namespaceURI, 'path');
+        shape.setAttribute('d','M16 16l4 4M18 11a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z');
+        icon.append(shape);
+        submit.append(icon);
+        form.append(submit, input);
+        form.onsubmit = event => {
+            event.preventDefault();
+            const query = input.value.trim();
+            window.LNERouter.navigate(query ? '/noticias?q=' + encodeURIComponent(query) : '/noticias');
         };
-
-        if (page > 0) {
-            nav.append(link('← Más recientes', makeUrl(page)));
-        } else {
-            nav.append(link('← Últimas noticias', '/noticias'));
-        }
-
-        nav.append(el('span', `Página ${page + 1} de ${totalPages} (${total} noticias)`));
-
-        if ((page + 1) < totalPages) {
-            nav.append(link('Anteriores →', makeUrl(page + 2)));
-        }
+        nav.append(menu, links, form);
+        animateSearch(input);
         return nav;
     }
 
-    function shareBar(doc, fullUrl) {
-        const bar = el('div', '', 'lne-news-share-bar');
-        bar.append(el('span', 'Compartir este análisis:', 'lne-news-share-label'));
-        const actions = el('div', '', 'lne-news-share-actions');
-
-        const copyBtn = el('button', 'Copiar enlace', 'lne-news-share-btn');
-        copyBtn.type = 'button';
-        copyBtn.onclick = async () => {
-            try {
-                await navigator.clipboard.writeText(fullUrl);
-                const prevText = copyBtn.textContent;
-                copyBtn.textContent = '¡Copiado!';
-                setTimeout(() => { copyBtn.textContent = prevText; }, 2000);
-            } catch (_) {
-                prompt('Copia el enlace permanente:', fullUrl);
+    function animateSearch(input) {
+        const desktop = matchMedia('(min-width: 851px) and (hover: hover) and (prefers-reduced-motion: no-preference)');
+        const phrases = ['Buscar noticias','Actualidad jurídica','Noticias penales','Noticias laborales'];
+        let index = 0;
+        let length = phrases[0].length;
+        let erasing = true;
+        let timer;
+        function reset() {
+            clearTimeout(timer);
+            index = 0;
+            length = phrases[0].length;
+            erasing = true;
+            input.placeholder = phrases[0];
+        }
+        function step() {
+            if (!input.isConnected || !live()) return;
+            if (!desktop.matches || document.activeElement === input || input.value) {
+                reset();
+                return;
             }
-        };
-
-        const titleEncoded = encodeURIComponent(doc.title + ' | La Norma Express');
-        const urlEncoded = encodeURIComponent(fullUrl);
-
-        const wa = el('a', 'WhatsApp', 'lne-news-share-btn');
-        wa.href = `https://api.whatsapp.com/send?text=${titleEncoded}%20${urlEncoded}`;
-        wa.target = '_blank';
-        wa.rel = 'noopener noreferrer';
-
-        const li = el('a', 'LinkedIn', 'lne-news-share-btn');
-        li.href = `https://www.linkedin.com/sharing/share-offsite/?url=${urlEncoded}`;
-        li.target = '_blank';
-        li.rel = 'noopener noreferrer';
-
-        const tw = el('a', 'X (Twitter)', 'lne-news-share-btn');
-        tw.href = `https://twitter.com/intent/tweet?text=${titleEncoded}&url=${urlEncoded}`;
-        tw.target = '_blank';
-        tw.rel = 'noopener noreferrer';
-
-        actions.append(copyBtn, wa, li, tw);
-        bar.append(actions);
-        return bar;
+            const phrase = phrases[index];
+            length += erasing ? -1 : 1;
+            input.placeholder = phrase.slice(0, length);
+            if (length === 0) {
+                index = (index + 1) % phrases.length;
+                erasing = false;
+                timer = setTimeout(step, 160);
+            } else if (length === phrase.length) {
+                erasing = true;
+                timer = setTimeout(step, 1900);
+            } else {
+                timer = setTimeout(step, erasing ? 52 : 65);
+            }
+        }
+        function resume() {
+            reset();
+            if (desktop.matches && !input.value) timer = setTimeout(step, 1900);
+        }
+        input.addEventListener('focus', reset);
+        input.addEventListener('blur', resume);
+        resume();
     }
 
-    async function buildRelatedSection(currentSlug, currentCategory) {
+    function editorialCard(story) {
+        const doc = C.validate(story.document);
+        const item = el('article', '', 'lne-news-row dossier-editorial-card');
+        const cardLink = link('', '/noticias/' + doc.slug, 'dossier-card-link');
+        const image = cover(doc);
+        image.alt = '';
+        const head = el('div', '', 'dossier-card-head');
+        head.append(el('span', C.readingTime(doc), 'dossier-card-reading'),
+            C.publicationTime(doc,story.published_at,''));
+        cardLink.append(image,head,el('h3',doc.title));
+        item.append(cardLink);
+        return item;
+    }
+
+    function wideNewsCard(story) {
+        const doc = C.validate(story.document);
+        const item = el('article', '', 'lne-news-row lne-news-archive-card');
+        const card = link('', '/noticias/' + doc.slug, 'lne-news-wide-link');
+        const picture = el('div', '', 'lne-news-cover');
+        const image = cover(doc);
+        image.alt = '';
+        picture.append(image);
+        const meta = el('div', '', 'lne-news-wide-meta');
+        meta.append(el('span',C.readingTime(doc),'lne-news-reading-badge'),
+            C.publicationTime(doc,story.published_at));
+        const titleArea = el('div','','lne-news-wide-title');
+        card.setAttribute('aria-label',doc.title);
+        titleArea.append(el('h3',doc.title));
+        card.append(picture,meta,titleArea);
+        item.append(card);
+        return item;
+    }
+
+    function coverExcerpt(text, limit) {
+        const characters = Array.from(text);
+        if (characters.length <= limit) return text;
+        const excerpt = characters.slice(0, limit - 1).join('');
+        const boundary = excerpt.search(/\s+\S*$/u);
+        return (boundary > 0 ? excerpt.slice(0, boundary) : excerpt) + '…';
+    }
+
+    function feature(story) {
+        const doc = C.validate(story.document);
+        const item = el('article', '', 'dossier-feature');
+        const featuredLink = link('', '/noticias/' + doc.slug, 'dossier-feature-link');
+        featuredLink.setAttribute('aria-label',doc.title);
+        const media = el('div','','dossier-feature-media');
+        const image = cover(doc);
+        image.alt = doc.cover?.alt || '';
+        image.loading = 'eager';
+        media.append(image);
+        const meta = el('div','','lne-news-wide-meta');
+        meta.append(el('span',C.readingTime(doc),'lne-news-reading-badge'),C.publicationTime(doc,story.published_at));
+        const copy = el('div', '', 'dossier-feature-copy');
+        const title = el('h1', doc.title);
+        title.style.setProperty('--feature-title-step',doc.title_size || 0);
+        copy.append(title);
+        media.append(meta);
+        if (doc.summary) {
+            copy.append(el('p', coverExcerpt(doc.summary, C.coverSummaryLimit), 'dossier-feature-summary'));
+        }
+        featuredLink.append(media,copy);
+        item.append(featuredLink);
+        return item;
+    }
+
+    function recentSection(stories, title, layout = 'recent', hasMore = false) {
+        const section = el('section', '', layout === 'related' ? 'lne-news-related dossier-recent' : 'lne-news-secondary dossier-recent');
+        const header = el('div', '', 'dossier-section-heading');
+        header.append(el(layout === 'related' || layout === 'recent' ? 'h2' : 'h1', title));
+        if (hasMore) header.append(link('Ver más noticias', '/noticias?archivo=1&pagina=2', 'dossier-section-link'));
+        const grid = el('div', '', layout === 'recent' || layout === 'archive' ? 'lne-news-archive-grid' : 'dossier-grid');
+        grid.append(...stories.slice(0,recentLimit).map(layout === 'results' ? editorialCard : wideNewsCard));
+        section.append(header, grid);
+        return section;
+    }
+
+    function distinctStories(stories, excluded) {
+        const seen = new Set(excluded ? [C.storyKey(excluded.document)] : []);
+        return stories.filter(story => {
+            const key = C.storyKey(story.document);
+            if (seen.has(key)) return false;
+            seen.add(key);
+            return true;
+        });
+    }
+
+    function searchPager(page, total, pageSize, filters) {
+        const nav = el('nav', '', 'lne-news-pagination');
+        nav.setAttribute('aria-label','Páginas de resultados');
+        const totalPages = Math.ceil(total / pageSize);
+        function pageLink(label, number) {
+            const params = new URLSearchParams(filters);
+            if (number > 1) params.set('pagina', String(number));
+            return link(label,'/noticias?' + params.toString());
+        }
+        if (page > 0) nav.append(pageLink('Página anterior',page));
+        nav.append(el('span', 'Página ' + (page + 1) + ' de ' + totalPages));
+        if (page + 1 < totalPages) nav.append(pageLink('Página siguiente',page + 2));
+        return nav;
+    }
+
+    async function buildRelatedSection(current) {
         try {
-            const result = await window.LNENewsRepository.list(0, 6, '', currentCategory);
-            const candidates = (result.articles || []).filter(s => s.slug !== currentSlug).slice(0, 3);
-            if (!candidates.length) return null;
-
-            const section = el('section', '', 'lne-news-related');
-            section.append(el('h2', 'Noticias y análisis relacionados', 'lne-news-section-title'));
-            const grid = el('div', '', 'lne-news-related-grid');
-
-            for (const story of candidates) {
-                const doc = C.validate(story.document);
-                const item = el('article', '', 'lne-news-related-card');
-                const pic = link('', `/noticias/${doc.slug}`, 'lne-news-cover');
-                pic.append(cover(doc));
-                const b = el('div', '', 'lne-news-related-body');
-                b.append(el('span', doc.category, 'lne-news-category'));
-                const h3 = el('h3');
-                h3.append(link(doc.title, `/noticias/${doc.slug}`));
-                b.append(h3, el('time', date(story.published_at)));
-                item.append(pic, b);
-                grid.append(item);
-            }
-            section.append(grid);
-            return section;
+            const result = await repository.list(0, 12);
+            return recentSection(distinctStories(result.articles, current), 'Últimas noticias publicadas', 'related', result.total > recentLimit + 1);
         } catch (_) {
             return null;
         }
@@ -154,151 +281,54 @@
     root.setAttribute('aria-busy', 'true');
 
     try {
-        if (path === '/noticias' || path === '/noticias/archivo') {
-            const archive = path.endsWith('/archivo');
-            const searchParams = new URLSearchParams(location.search);
-            const search = searchParams.get('q') || '';
-            const category = searchParams.get('categoria') || searchParams.get('category') || '';
-            const requested = Number(searchParams.get('pagina') || searchParams.get('page') || 1);
-            const page = archive && Number.isInteger(requested) && requested >= 1 ? requested - 1 : 0;
-            const pageSize = archive ? 12 : 7;
-
-            const result = await window.LNENewsRepository.list(page, pageSize, search, category);
+        if (path === '/noticias') {
+            const params = new URLSearchParams(location.search);
+            const search = (params.get('q') || '').trim();
+            const category = params.get('categoria') || params.get('category') || '';
+            const filtered = Boolean(search || category);
+            const archive = params.get('archivo') === '1';
+            const browsing = filtered || archive;
+            const requested = Number(params.get('pagina') || 1);
+            const page = browsing && Number.isInteger(requested) && requested > 0 ? requested - 1 : 0;
+            const pageSize = browsing ? recentLimit : 12;
+            const result = await repository.list(page,pageSize,search,category);
             if (!live()) return;
 
-            root.replaceChildren();
-            document.title = `${archive ? 'Archivo de Noticias' : 'Noticias'} | La Norma Express`;
+            root.classList.add('lne-news-front');
+            root.replaceChildren(publicNav());
+            document.title = 'Últimas noticias | La Norma Express';
 
-            const intro = el('div', '', 'lne-news-intro');
-            const eyebrow = el('p', 'LA NORMA EXPRESS · PERIODISMO JURÍDICO RIGUROSO', 'lne-news-eyebrow');
-            const h1 = el('h1', archive ? 'Archivo de Noticias' : 'Noticias, con criterio y rigor.');
-            const lead = el('p', archive
-                ? 'Consulta las ediciones anteriores, busca por materia jurídica o revisa el registro histórico de publicaciones.'
-                : 'Los hechos, su contexto procesal y su impacto práctico para la ciudadanía y las organizaciones.', 'lne-news-lead');
-            intro.append(eyebrow, h1, lead);
-            root.append(intro);
-
-            if (archive) {
-                // Toolbar for Search & Category filter
-                const toolbar = el('div', '', 'lne-news-archive-toolbar');
-                const form = el('form', '', 'lne-news-search-form');
-                form.onsubmit = e => {
-                    e.preventDefault();
-                    const input = form.querySelector('[name="q"]');
-                    const sel = form.querySelector('[name="categoria"]');
-                    const nextParams = new URLSearchParams();
-                    if (input?.value.trim()) nextParams.set('q', input.value.trim());
-                    if (sel?.value) nextParams.set('categoria', sel.value);
-                    nextParams.set('pagina', '1');
-                    window.LNERouter.navigate('/noticias/archivo?' + nextParams.toString());
-                };
-
-                const searchWrap = el('div', '', 'lne-news-search-input-wrap');
-                const searchInput = el('input');
-                searchInput.type = 'search';
-                searchInput.name = 'q';
-                searchInput.id = 'news-search-input';
-                searchInput.placeholder = 'Buscar por título, materia o contenido…';
-                searchInput.value = search;
-                searchInput.setAttribute('aria-label', 'Buscar noticias en el archivo');
-                searchWrap.append(searchInput);
-
-                const selectWrap = el('div', '', 'lne-news-category-select-wrap');
-                const select = el('select');
-                select.name = 'categoria';
-                select.id = 'news-category-select';
-                select.setAttribute('aria-label', 'Filtrar por categoría');
-
-                const defaultOpt = el('option', 'Todas las categorías');
-                defaultOpt.value = '';
-                select.append(defaultOpt);
-
-                const categoryList = result.categories || [
-                    'Justicia digital', 'Derecho laboral', 'Consumidor', 'Gestión pública',
-                    'Derecho constitucional', 'Derecho tributario', 'Contratación pública',
-                    'Derecho civil', 'Tecnología y derecho'
-                ];
-                for (const cat of categoryList) {
-                    const opt = el('option', cat);
-                    opt.value = cat;
-                    if (cat.toLowerCase() === category.toLowerCase()) opt.selected = true;
-                    select.append(opt);
+            if (archive && !filtered) {
+                const section = recentSection(result.articles, 'Más noticias', 'archive');
+                section.querySelector('.dossier-section-heading').append(link('Volver a Últimas noticias', '/noticias'));
+                if (!result.articles.length) section.append(el('p','No hay noticias en esta página.','lne-news-empty'));
+                root.append(section);
+                if (result.total > pageSize) root.append(searchPager(page,result.total,pageSize,{ archivo:'1' }));
+            } else if (filtered) {
+                const filterBar = el('div', '', 'lne-news-active-filters');
+                filterBar.append(el('span', search ? 'Resultados para «' + search + '»' : category),
+                    link('Quitar filtro', '/noticias', 'lne-news-clear-filters'));
+                root.append(filterBar);
+                if (result.articles.length) {
+                    root.append(recentSection(result.articles, 'Resultados', 'results'));
+                } else {
+                    root.append(el('p','No se encontraron noticias con esos criterios.','lne-news-empty'));
                 }
-                select.onchange = () => form.dispatchEvent(new Event('submit', { cancelable:true }));
-                selectWrap.append(select);
-
-                const submitBtn = el('button', 'Buscar', 'lne-news-search-submit');
-                submitBtn.type = 'submit';
-
-                form.append(searchWrap, selectWrap, submitBtn);
-                toolbar.append(form);
-
-                if (search || category) {
-                    const activeFilters = el('div', '', 'lne-news-active-filters');
-                    activeFilters.append(el('span', `Filtros activos: ${search ? `«${search}» ` : ''}${category ? `[${category}]` : ''}`));
-                    const clearBtn = link('Limpiar filtros', '/noticias/archivo', 'lne-news-clear-filters');
-                    activeFilters.append(clearBtn);
-                    toolbar.append(activeFilters);
+                if (result.total > pageSize) {
+                    root.append(searchPager(page,result.total,pageSize,{
+                        ...(search ? { q:search } : {}), ...(category ? { categoria:category } : {})
+                    }));
                 }
-                root.append(toolbar);
-
-                if (!result.articles.length) {
-                    const empty = el('div', '', 'lne-news-empty');
-                    empty.append(
-                        el('h2', 'No se encontraron noticias con los criterios seleccionados'),
-                        el('p', 'Prueba con otros términos de búsqueda o selecciona otra categoría.'),
-                        link('Ver todas las noticias del archivo', '/noticias/archivo', 'lne-news-back')
-                    );
-                    root.append(empty);
-                    return;
-                }
-
-                const list = el('section', '', 'lne-news-secondary lne-news-archive-grid');
-                list.setAttribute('aria-label', 'Noticias anteriores');
-                list.append(...result.articles.map(story => card(story, false, 'lne-news-archive-card')));
-                root.append(list, pager(page, result.total, '/noticias/archivo', { ...(search ? { q:search } : {}), ...(category ? { categoria:category } : {}) }));
-
+            } else if (result.articles.length) {
+                const recent = distinctStories(result.articles);
+                const [featured] = recent;
+                const section = recentSection(recent, 'Noticias recientes', 'recent', result.total > recentLimit);
+                root.append(feature(featured),section);
             } else {
-                // Portada
-                if (!result.articles.length) {
-                    const empty = el('div', '', 'lne-news-empty');
-                    empty.append(
-                        el('h2', 'La próxima edición empieza aquí'),
-                        el('p', 'Cuando el equipo editorial publique su primera noticia, la encontrarás en este espacio.'),
-                        link('Volver a inicio', '/', 'lne-news-back')
-                    );
-                    root.append(empty);
-                    return;
-                }
-
-                // Lead hero story (1 story)
-                const leadStory = result.articles[0];
-                root.append(card(leadStory, true));
-
-                // 6 additional stories (editorial layout: total up to 7 without duplicates)
-                if (result.articles.length > 1) {
-                    const secondary = el('section', '', 'lne-news-secondary');
-                    secondary.setAttribute('aria-label', 'Noticias recientes');
-
-                    const sectionHeader = el('div', '', 'lne-news-section-header');
-                    sectionHeader.append(
-                        el('h2', 'Actualidad Jurídica Destacada', 'lne-news-section-title'),
-                        link('Ver archivo completo →', '/noticias/archivo', 'lne-news-section-link')
-                    );
-                    secondary.append(sectionHeader);
-
-                    const grid = el('div', '', 'lne-news-editorial-grid');
-                    const additional = result.articles.slice(1, 7);
-                    grid.append(...additional.map(story => card(story, false)));
-                    secondary.append(grid);
-                    root.append(secondary);
-                }
-
-                // CTA Button: Ver todas las noticias
-                const ctaWrap = el('div', '', 'lne-news-archive-cta');
-                const ctaBtn = link('Ver todas las noticias →', '/noticias/archivo', 'lne-news-archive-button lne-news-archive-link');
-                ctaWrap.append(ctaBtn);
-                root.append(ctaWrap);
+                const empty = el('div', '', 'lne-news-empty');
+                empty.append(el('h2','La próxima edición empieza aquí'),
+                    el('p','Cuando el equipo editorial publique su primera noticia, la encontrarás en este espacio.'));
+                root.append(empty);
             }
 
         } else if (path === '/noticias/preview') {
@@ -322,7 +352,7 @@
                 return;
             }
 
-            const doc = C.validate(previewPayload);
+            const doc = C.validate(previewPayload.document || previewPayload);
             const previewBanner = el('div', '', 'lne-news-preview-banner');
             const previewInner = el('div', '', 'lne-news-preview-banner-inner');
             previewInner.append(
@@ -331,63 +361,24 @@
             );
             previewBanner.append(previewInner);
 
-            const article = el('article', '', 'lne-news-detail');
-            const heading = el('div', '', 'lne-news-article-heading');
-            const previewMeta = el('div', '', 'lne-news-meta');
-            previewMeta.append(
-                el('span', doc.category || 'Borrador editorial', 'lne-news-category'),
-                el('time', date(new Date().toISOString()))
-            );
-            heading.append(
-                previewMeta,
-                el('h1', doc.title),
-                el('p', doc.subtitle || doc.summary, 'lne-news-lead'),
-                el('p', `Por ${doc.author_name || 'Redacción editorial'} · La Norma Express`, 'lne-news-byline')
-            );
-            article.append(heading, C.figure(doc.cover, true), C.body(doc));
+            const article = C.article(doc, { publishedAt:previewPayload.publishedAt });
 
             root.replaceChildren(previewBanner, article);
 
         } else {
             // Single article detail
             const slug = path.slice('/noticias/'.length);
-            const story = await window.LNENewsRepository.findBySlug(slug);
+            const story = await repository.findBySlug(slug);
             if (!live()) return;
 
             const doc = C.validate(story.document);
-            const article = el('article', '', 'lne-news-detail');
+            const article = C.article(doc,{publishedAt:story.published_at});
             document.title = `${doc.title} | La Norma Express`;
 
-            const breadcrumbs = el('nav', '', 'lne-news-breadcrumbs');
-            breadcrumbs.append(
-                link('Inicio', '/'),
-                el('span', ' / '),
-                link('Noticias', '/noticias'),
-                el('span', ' / '),
-                link(doc.category, `/noticias/archivo?categoria=${encodeURIComponent(doc.category)}`)
-            );
-
-            root.replaceChildren(link('← Volver a Noticias', '/noticias', 'lne-news-back'), breadcrumbs);
-
-            const heading = el('div', '', 'lne-news-article-heading');
-            heading.append(
-                meta(story),
-                el('h1', doc.title),
-                el('p', doc.subtitle || doc.summary, 'lne-news-lead'),
-                el('p', `Por ${doc.author_name || 'Redacción La Norma Express'} · La Norma Express`, 'lne-news-byline')
-            );
-
-            const fullUrl = location.origin + `/noticias/${doc.slug}`;
-            const share = shareBar(doc, fullUrl);
-
-            article.append(heading, C.figure(doc.cover, true), C.body(doc), share);
-
-            // Related news section
-            const relatedSection = await buildRelatedSection(doc.slug, doc.category);
-            if (relatedSection) article.append(relatedSection);
-
-            article.append(link('← Volver a Noticias', '/noticias', 'lne-news-back'));
-            root.append(article);
+            root.classList.add('lne-news-story');
+            root.replaceChildren(publicNav(), article);
+            const relatedSection = await buildRelatedSection(story);
+            if (live() && relatedSection) root.append(relatedSection);
         }
     } catch (error) {
         if (!live()) return;
