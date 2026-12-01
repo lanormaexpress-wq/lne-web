@@ -77,7 +77,7 @@ app.use((req, res, next) => {
 });
 
 // Panel administrativo independiente de la SPA pública.
-app.get('/admin', (req, res) => {
+app.get(['/admin', '/admin/noticias'], (req, res) => {
     res.sendFile(path.join(__dirname, 'admin.html'));
 });
 
@@ -455,6 +455,16 @@ const publicSeo = require('./lib/public-seo').createPublicSeo({
     root: __dirname,
     getConfig: publicDataConfig
 });
+if (dublyoPool) {
+    const news = require('./lib/news/native.cjs')({ pool: dublyoPool, requireAdmin, authorizeMedia: summaryAdminRouter.authorizePage });
+    app.use('/api/news', news);
+    app.use('/admin/api/news', news);
+    app.get(['/noticias', '/noticias/:slug'], (_req,res) => {
+        const html = fs.readFileSync(path.join(__dirname,'pages/noticias.html'),'utf8');
+        const page = { url:_req.path, title:'Noticias — La Norma Express', description:'Actualidad jurídica de La Norma Express.', status:200, index:true, standalone:true, html };
+        res.set('Cache-Control','no-store').type('html').send(publicSeo.render(page));
+    });
+}
 app.use(publicSeo.router);
 
 // Servir archivos estáticos del sitio

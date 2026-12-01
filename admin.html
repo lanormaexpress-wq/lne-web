@@ -13,6 +13,9 @@
     <link rel="stylesheet" href="/admin-v2.css?v=4.2.2">
     <link rel="stylesheet" href="/admin-summary-integration.css?v=6">
     <link rel="stylesheet" href="/admin-users.css?v=2">
+    <link rel="stylesheet" href="/noticias/admin.css?v=1">
+    <link rel="stylesheet" href="/noticias/noticias.css?v=1">
+    <link rel="stylesheet" href="/noticias/editorial.css?v=1">
 </head>
 <body>
     <div id="admin-loading" class="admin-loading" role="status">
@@ -72,6 +75,7 @@
                 <button class="admin-tab active" type="button" data-admin-section="legislation"><i class="fa-solid fa-scale-balanced"></i> Legislación</button>
                 <button class="admin-tab" type="button" data-admin-section="converter"><i class="fa-solid fa-file-import"></i> Conversor jurídico</button>
                 <a class="admin-tab" href="/admin/resumenes/editor" data-admin-section="summaries">Editor de resúmenes</a>
+                <button class="admin-tab" type="button" data-admin-section="news" hidden>Noticias</button>
                 <button id="users-tab" class="admin-tab owner-only" type="button" data-admin-section="users"><i class="fa-solid fa-users-gear"></i> Usuarios</button>
             </nav>
             <div class="account-area">
@@ -225,6 +229,7 @@
                 <p id="summary-editor-status" role="status" hidden></p>
                 <iframe id="summary-editor-frame" title="Editor de resúmenes jurídicos" src="about:blank" loading="eager"></iframe>
             </section>
+            <section id="news-section" class="workspace admin-section news-workspace" hidden aria-label="Administración de Noticias"></section>
             <section id="users-section" class="workspace admin-section" hidden>
                 <div class="users-header"><div><span class="eyebrow">Seguridad</span><h1>Usuarios y permisos</h1></div><button id="new-user-button" class="primary-button" type="button"><i class="fa-solid fa-user-plus"></i> Nuevo usuario</button></div>
                 <div id="users-config-warning" class="status-banner" hidden></div>
@@ -275,7 +280,11 @@
     <script src="/admin-permission-catalog.js?v=2"></script>
     <script src="/admin-users.js?v=3-self-name"></script>
     <script src="/admin-dublyobase-session.js"></script>
-    <script src="/admin.js?v=dublyobase-auth-1"></script>
+    <script src="/noticias/content.js?v=1"></script>
+    <script src="/noticias/image-controls.js?v=1"></script>
+    <script src="/noticias/live-preview.js?v=1"></script>
+    <script src="/noticias/admin.js?v=1"></script>
+    <script src="/admin.js?v=news-20261130"></script>
     <script src="/admin-account-recovery.js" defer></script>
     <script src="/admin-summary-integration.js?v=security-1"></script>
     <script src="/admin-summary-tools.js?v=security-1"></script>
