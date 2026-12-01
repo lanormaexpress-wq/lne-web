@@ -63,7 +63,7 @@ app.use((error, req, res, next) => {
 
 // Middleware de seguridad para evitar servir archivos sensibles
 app.use((req, res, next) => {
-    const blockedKeywords = ['.env', 'package.json', 'package-lock.json', '.git', 'node_modules', 'server.js', 'lib', 'migration', 'tests', 'scripts', 'admin-converter'];
+    const blockedKeywords = ['.env', 'package.json', 'package-lock.json', '.git', 'node_modules', 'server.js', 'lib', 'migration', 'tests', 'scripts', 'supabase', 'admin-converter'];
     const requestPath = req.path.toLowerCase();
     
     const isBlocked = /^\/\.env(?:[./]|$)/.test(requestPath) || blockedKeywords.some(keyword => {
@@ -77,7 +77,12 @@ app.use((req, res, next) => {
 });
 
 // Panel administrativo independiente de la SPA pública.
-app.get('/admin', (req, res) => {
+function newsShell(file, res) {
+    const html = fs.readFileSync(path.join(__dirname,file),'utf8');
+    return res.set('Cache-Control','no-store').type('html').send(html.replace('</head>','<meta name="lne-news-mode" content="dublyobase"></head>'));
+}
+app.get(['/admin','/admin/noticias'], (req, res) => {
+    if (dublyoPool) return newsShell('admin.html',res);
     res.sendFile(path.join(__dirname, 'admin.html'));
 });
 
@@ -155,6 +160,15 @@ function requireServiceRole(res) {
     if (adminAuth.available()) return true;
     res.status(503).json({ error: 'Configura una clave privada de Supabase únicamente en el servidor.' });
     return false;
+}
+
+if (dublyoPool) {
+    const news = require('./lib/news/dublyobase-router.cjs')({
+        pool:dublyoPool, requireAdmin, authorizePage:summaryAdminRouter.authorizePage
+    });
+    app.use('/api/news', news.router);
+    app.use('/admin/noticias/media', news.privateMedia);
+    app.get(['/noticias','/noticias/:slug'], (_req,res) => newsShell('index.html',res));
 }
 
 async function supabaseAdmin(pathname, options = {}) {

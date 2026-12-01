@@ -436,6 +436,8 @@ header nav {
 }
 
 /* 3. La caja oculta que contiene los links */
+.news-header-link { margin-inline-start:30px; text-decoration:none; }
+
 .dropdown-content {
     display: none;
     /* ESTO LO OCULTA POR DEFECTO */

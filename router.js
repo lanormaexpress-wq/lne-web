@@ -21,6 +21,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     function resolvePage(pathName) {
         const cleanPath = window.LNENormas.normalizePath(pathName);
+        if (cleanPath === '/noticias' || cleanPath.startsWith('/noticias/')) {
+            return { pageName: 'noticias', norma: null, course: null, area: null, canonicalUrl: cleanPath };
+        }
         const norma = window.LNENormas.getByPath(cleanPath);
 
         if (norma) {
@@ -53,7 +56,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         // Standalone legal/material URLs have real server content and status.
         if (/\/(?:articulo|tema|resumen)\//.test(targetUrl.pathname)
             || targetUrl.pathname === '/legislacion' || targetUrl.searchParams.has('art')
-            || !['home', 'codigo', 'curso', 'formacion'].includes(route.pageName)) {
+            || !['home', 'codigo', 'curso', 'formacion', 'noticias'].includes(route.pageName)) {
             window.location.assign(targetUrl.href);
             return;
         }

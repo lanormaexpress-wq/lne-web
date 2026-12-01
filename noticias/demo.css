@@ -1,0 +1,9 @@
+.news-demo-banner { position:sticky; top:0; z-index:20000; padding:10px 22px; display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:8px 24px; color:#574319; background:#f7efd8; border-bottom:1px solid #c8ae71; font:12px/1.6 Roboto,Arial,sans-serif; text-align:center; }
+.news-demo-banner strong { letter-spacing:.5px; }
+.news-demo-banner nav { display:flex; gap:18px; }
+.news-demo-banner a { color:#574319; font-size:12px; text-decoration:underline; text-underline-offset:3px; }
+body.lne-news-demo > header,body.lne-news-demo .admin-header { top:var(--news-demo-banner-height,42px)!important; }
+.news-demo-login-hint { font:12px/1.6 Roboto,Arial,sans-serif; color:#6c5b33; padding:10px 0; }
+#news-demo-offline { flex-basis:100%; margin:0; font-size:12px; }
+.lne-news-demo .news-preview-controls::before { content:'DEMO · SIN PUBLICACIÓN REAL'; color:#785b20; font-size:11px; margin-right:12px; }
+@media(max-width:600px) { .news-demo-banner { padding:8px 12px; gap:4px 12px; font-size:10px; } .news-demo-banner a { font-size:11px; } }
