@@ -459,7 +459,7 @@ if (dublyoPool) {
     const news = require('./lib/news/native.cjs')({ pool: dublyoPool, requireAdmin, authorizeMedia: summaryAdminRouter.authorizePage });
     app.use('/api/news', news);
     app.use('/admin/api/news', news);
-    app.get(['/noticias', '/noticias/:slug'], (_req,res) => {
+    app.get(['/noticias', '/noticias/:slug([a-z0-9-]+)'], (_req,res) => {
         const html = fs.readFileSync(path.join(__dirname,'pages/noticias.html'),'utf8');
         const page = { url:_req.path, title:'Noticias — La Norma Express', description:'Actualidad jurídica de La Norma Express.', status:200, index:true, standalone:true, html };
         res.set('Cache-Control','no-store').type('html').send(publicSeo.render(page));
