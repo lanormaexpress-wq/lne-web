@@ -96,7 +96,7 @@
             nav.hidden = value;
         }
         for (const [label, filter] of [['Mesa de redacción',''],['Borradores','borrador'],['En revisión','revision'],
-            ['Aprobados','aprobado'],['Publicados','publicado'],['Despublicadas','despublicado'],['Archivo administrativo','archivado'],['Papelera','papelera']]) {
+            ['Publicados','publicado'],['Despublicadas','despublicado'],['Archivo administrativo','archivado'],['Papelera','papelera']]) {
             const item = button(label, () => {
                 if (!leave()) return;
                 Object.assign(state, { page:0, filter, search:'' });
@@ -160,7 +160,7 @@
             ['', 'Todos los estados'],
             ['borrador', 'Borradores'],
             ['revision', 'En revisión'],
-            ['aprobado', 'Aprobados'],
+
             ['publicado', 'Publicados'],
             ['activas', 'Publicaciones activas'],
             ['despublicado', 'Despublicadas'],
@@ -361,9 +361,8 @@
         state.queueAutosave?.();
         const status = panel.querySelector('.news-editor-status');
         if (status) {
-            status.textContent = 'Hay cambios sin guardar. Guardar actualizará tu borrador sin alterar la versión pública previa.';
+            status.textContent = 'Hay cambios sin guardar. Enviar a revisión o publicar guardará estos cambios.';
         }
-        panel.querySelectorAll('[data-transition]').forEach(b => b.disabled = true);
     }
 
     function inlineRuns(parent, marks = {}) {
@@ -781,7 +780,7 @@
             el('h1', row ? (row.state === 'publicado' ? 'Editar publicación vigente' : 'Editar noticia') : 'Nueva noticia'),
             el('p', row?.published_at
                 ? 'Si hay una versión pública vigente, seguirá disponible mientras revisas el borrador.'
-                : 'El contenido solo será visible públicamente tras su aprobación y publicación final.')
+                : 'El contenido se hace visible cuando alguien autorizado lo publica.')
         );
 
         const headerActions = el('div', '', 'news-header-actions');
@@ -1670,7 +1669,7 @@
                 subtitle_runs: inlineRuns(fields.subtitle),
                 subtitle_size:subtitleSize, subtitle_align:subtitleAlign,
                 slug: fields.slug.value,
-                summary: fields.summary.value.trim() || fields.subtitle.innerText.trim() || introduction.slice(0,700),
+                summary: fields.summary.value.trim(),
                 category: fields.category.value,
                 author_name: fields.author_name.value,
                 author_role: fields.author_role.value,
@@ -1684,7 +1683,7 @@
                 sources: [...sources.querySelectorAll('.news-source')].map(entry => ({
                     label: entry.querySelector('[name="source-label"]').value,
                     url: entry.querySelector('[name="source-url"]').value
-                }))
+                })).filter(source => source.label.trim() || source.url.trim())
             };
         }
         function value() { return C.validate(draftDocument()); }
@@ -1704,75 +1703,44 @@
             }
         }
 
-        const directUpdate = row?.state === 'publicado' && Boolean(document.querySelector('meta[name="lne-news-mode"][content="demonstration"]'));
-        async function saveDocument(updatePublished = false) {
-            return api('/articles' + (state.row ? '/' + state.row.id : ''), {
-                method: state.row ? 'PATCH' : 'POST',
-                body: { document: value(), revision: state.row?.revision, ...(updatePublished ? { updatePublished:true } : {}) }
+        async function saveDocument(next, document) {
+            const current = state.row;
+            return api('/articles' + (current ? '/' + current.id : ''), {
+                method: current ? 'PATCH' : 'POST',
+                body: { ...(document ? { document } : {}), revision:current?.revision, ...(next ? { state:next } : {}) }
             });
         }
-        async function save() {
-            const saved = await saveDocument();
+        function finish(saved) {
             state.dirty = false;
-            editor(saved, true);
+            editor(saved,true);
         }
-
-        const saveButton = button('Guardar borrador', () => action(save), 'primary-button');
+        async function save() { finish(await saveDocument(undefined,value())); }
+        const saveButton = button(['revision','aprobado'].includes(row?.state) ? 'Guardar cambios' : 'Guardar borrador',
+            () => action(save), 'primary-button');
         saveButton.id = 'news-save';
-        saveButton.disabled = !can(row ? 'news_edit' : 'news_create');
-
-        actions.append(saveButton, button('Previsualizar',()=>{toggleLivePreview(true);if(innerWidth<1000)setMobileTab('preview');}));
-
-        const demoMode = Boolean(document.querySelector('meta[name="lne-news-mode"][content="demonstration"]'));
-        const canReviewAndPublish = demoMode && ['news_submit','news_approve','news_publish'].every(can);
-        function canPublishShortcut() {
-            return canReviewAndPublish && !['archivado','papelera'].includes(state.row?.state)
-                && can(state.row ? 'news_edit' : 'news_create');
-        }
-        const publishButton = button(directUpdate ? 'Publicar cambios' : 'Publicar noticia', () => action(async () => {
-            if (!canPublishShortcut()) return;
-            C.validate(draftDocument(),true);
-            if (state.dirty || !state.row) {
-                state.row = await saveDocument(state.row?.state === 'publicado');
-                state.dirty = false;
-            }
-            const steps = { borrador:'revision', revision:'aprobado', aprobado:'publicado', despublicado:'publicado' };
-            try {
-                while (steps[state.row.state]) {
-                    const next = steps[state.row.state];
-                    state.row = await api('/articles/' + state.row.id + '/state', {
-                        method:'POST', body:{ state:next, revision:state.row.revision }
-                    });
-                }
-            } catch (error) {
-                editor(state.row,true);
-                const notice = panel.querySelector('.news-editor-status');
-                notice.textContent = 'Noticia guardada. ' + error.message;
-                notice.setAttribute('role','alert');
-                return;
-            }
-            editor(state.row,true);
+        const reviewButton = button('Enviar a revisión', () => action(async () => {
+            finish(await saveDocument('revision',value()));
         }), 'primary-button');
-        actions.insertBefore(publishButton,saveButton.nextSibling);
+        const publishButton = button(row?.published_at ? 'Publicar cambios' : 'Publicar noticia', () => action(async () => {
+            const doc = C.validate(draftDocument(),true);
+            const missing = [];
+            if (!doc.introduction.trim()) missing.push('introducción');
+            if (!doc.content.some(block => block.type === 'image' || (block.runs || []).some(run => run.text.trim()) ||
+                (block.items || block.headers || []).flat().some(run => run.text?.trim()))) missing.push('contenido');
+            if (!doc.sources.length) missing.push('fuentes');
+            if (missing.length && !confirm('La noticia no incluye: ' + missing.join(', ') + '. ¿Publicar de todos modos?')) return;
+            finish(await saveDocument('publicado',!state.row || state.dirty ? doc : undefined));
+        }), 'primary-button');
+        actions.append(saveButton,reviewButton,publishButton,
+            button('Previsualizar',()=>{toggleLivePreview(true);if(innerWidth<1000)setMobileTab('preview');}));
 
-        // State transition buttons
-        const transitions = [
-            ['revision', 'Enviar a revisión', 'news_submit'],
-            ['aprobado', 'Aprobar', 'news_approve'],
-            ['publicado', row?.state === 'despublicado' ? 'Volver a publicar' : isPublished ? 'Publicar cambios' : 'Publicar noticia', 'news_publish'],
-            ['despublicado', 'Despublicar', 'news_edit'],
-            ['borrador', 'Volver a borrador', 'news_edit']
-        ];
-
-        for (const [next, label, permission] of transitions) {
+        for (const [next, label, permission] of [
+            ['despublicado','Despublicar','news_publish'],
+            ['borrador','Volver a borrador','news_edit']
+        ]) {
             const b = button(label, () => action(async () => {
                 if (next === 'despublicado' && !confirm('¿Retirar esta noticia del listado público?')) return;
-                const saved = await api(`/articles/${state.row.id}/state`, {
-                    method: 'POST',
-                    body: { state: next, revision: state.row.revision }
-                });
-                state.dirty = false;
-                editor(saved, true);
+                finish(await saveDocument(next,state.dirty ? value() : undefined));
             }));
             b.dataset.transition = next;
             b.dataset.permission = permission;
@@ -1780,15 +1748,25 @@
         }
 
         function syncActions() {
-            const inactive = ['archivado','papelera'].includes(state.row?.state);
-            saveButton.disabled = inactive || !can(state.row ? 'news_edit' : 'news_create');
-            publishButton.hidden = !canPublishShortcut();
+            const current = state.row;
+            const stateName = current?.state;
+            const inactive = ['archivado','papelera'].includes(stateName);
+            const write = can(current ? 'news_edit' : 'news_create');
+            const canPublish = !inactive && can('news_publish') && (current || write);
+            saveButton.hidden = inactive || !write;
+            saveButton.disabled = saveButton.hidden;
+            publishButton.hidden = !canPublish;
             publishButton.disabled = publishButton.hidden;
-            autosaveLabel.hidden = state.row?.state !== 'borrador' || !can('news_edit');
+            reviewButton.hidden = canPublish || inactive || !write || !can('news_submit') || (current && stateName !== 'borrador');
+            reviewButton.disabled = reviewButton.hidden;
+            autosaveLabel.hidden = stateName !== 'borrador' || !can('news_edit');
             actions.querySelectorAll('[data-transition]').forEach(b => {
-                const available = C.transitions[state.row?.state]?.includes(b.dataset.transition);
-                b.hidden = !can(b.dataset.permission) || !available || (b.dataset.transition === 'publicado' && !publishButton.hidden);
-                b.disabled = state.dirty || !available;
+                const available = C.transitions[stateName]?.includes(b.dataset.transition);
+                b.hidden = !can(b.dataset.permission) || !available;
+                b.disabled = b.hidden;
+            });
+            actions.querySelectorAll('button:not([hidden])').forEach(b => {
+                if (b !== saveButton && b !== reviewButton && b !== publishButton && !b.dataset.transition) b.disabled = false;
             });
         }
 

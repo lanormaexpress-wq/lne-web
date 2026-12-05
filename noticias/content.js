@@ -9,7 +9,7 @@
         'Empresarial y consumidor', 'Administrativo y gestión pública', 'Tecnología y protección de datos'
     ]);
     const states = ['borrador', 'revision', 'aprobado', 'publicado', 'despublicado', 'archivado', 'papelera'];
-    const labels = { borrador:'Borrador', revision:'En revisión', aprobado:'Aprobado', publicado:'Publicado', despublicado:'Despublicada', archivado:'Archivado (privado)', papelera:'Papelera' };
+    const labels = { borrador:'Borrador', revision:'En revisión', aprobado:'En revisión', publicado:'Publicado', despublicado:'Despublicada', archivado:'Archivado (privado)', papelera:'Papelera' };
     const calloutLabels = { editorial:'Recuadro editorial', dictamen:'Dictamen crítico de La Norma Express', ideas:'Ideas principales', warning:'Advertencia jurídica', reference:'Referencia normativa', definition:'Concepto clave', example:'Ejemplo práctico', question:'Pregunta y respuesta' };
     const iconLabels = { book:'Libro', document:'Documento', scale:'Balanza', info:'Información', checklist:'Cuaderno con lista', gavel:'Martillo judicial' };
     const accentLabels = { wine:'Vino', gold:'Dorado', navy:'Azul marino', blue:'Azul institucional' };
@@ -31,8 +31,8 @@
         return Number.isInteger(value) && value >= -2 && value <= 2 ? value : 0;
     }
     const transitions = {
-        borrador:['revision','archivado','papelera'],
-        revision:['borrador','aprobado','archivado','papelera'],
+        borrador:['revision','publicado','archivado','papelera'],
+        revision:['borrador','publicado','archivado','papelera'],
         aprobado:['borrador','publicado','archivado','papelera'],
         publicado:['despublicado','archivado','papelera'],
         despublicado:['publicado','archivado','papelera'],
@@ -165,8 +165,7 @@
         if (!Array.isArray(input.sources) || input.sources.length > 30) throw Error('Fuentes inválidas.');
         doc.sources = input.sources.map(source => { const url = safeLink(source.url); if (!url) throw Error('Enlace de fuente inválido.'); return { label:text(source.label, 250, true), url }; });
         if (JSON.stringify(doc).length > 300000) throw Error('El artículo supera el tamaño permitido.');
-        if (publishing && (!doc.summary || !doc.category || !doc.introduction || (doc.cover && !doc.cover.alt) || !doc.content.length || !doc.sources.length)) throw Error('Para aprobar o publicar completa categoría, introducción, contenido y fuentes. Si adjuntas una portada, añade su texto alternativo.');
-        if (publishing && doc.content.some(block => block.type === 'image' && !block.image?.alt)) throw Error('Añade un texto alternativo a cada imagen del artículo.');
+        if (publishing && (!doc.summary || !doc.category)) throw Error('Para publicar, completa la categoría y el resumen de portada.');
         return doc;
     }
     function paths(doc) { return [...new Set([doc.cover?.path, ...doc.content.filter(b => b.type === 'image').map(b => b.image?.path)].filter(Boolean))]; }

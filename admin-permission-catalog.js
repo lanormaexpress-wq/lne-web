@@ -6,7 +6,7 @@
     const groups = {
         Acceso: { legislation_access: 'Legislación', converter_access: 'Conversor jurídico', summary_access: 'Editor de resúmenes', users_manage: 'Usuarios (consulta)' },
         Resúmenes: { summary_create: 'Crear', summary_import: 'Importar Word', summary_edit: 'Editar', summary_save: 'Guardar borrador', summary_submit_review: 'Enviar a revisión', summary_review: 'Revisar documentos ajenos', summary_publish: 'Publicación final', summary_delete_publication: 'Eliminar publicación (reservado a OWNER)', summary_cards_manage: 'Administrar cartillas' },
-        Noticias: { news_access: 'Noticias', news_create: 'Crear noticias', news_edit: 'Editar noticias', news_submit: 'Enviar noticias a revisión', news_approve: 'Revisar y aprobar noticias', news_publish: 'Publicar noticias' },
+        Noticias: { news_access: 'Noticias', news_create: 'Crear noticias', news_edit: 'Editar noticias', news_submit: 'Enviar noticias a revisión', news_approve: 'Gestionar noticias de otros autores', news_publish: 'Publicar noticias' },
         Administración: { users_create: 'Crear usuarios (OWNER)', users_edit: 'Editar usuarios (OWNER)', permissions_manage: 'Cambiar permisos (OWNER)' }
     };
     const keys = Object.values(groups).flatMap(group => Object.keys(group));
