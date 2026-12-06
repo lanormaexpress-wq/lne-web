@@ -1315,7 +1315,8 @@
         main.append(sources, button('Añadir fuente', () => { addSource(); markDirty(); schedulePreviewUpdate(); }));
 
         // Side panel: Metadatos
-        add(side, 'Slug / URL permanente', 'slug', doc.slug, 'input', 140).readOnly = Boolean(row?.published_at);
+        add(side, 'Slug / URL pública', 'slug', doc.slug, 'input', 140);
+        if (row?.published_at) side.append(el('p', 'Usa «Publicar cambios» para actualizar el enlace. La dirección anterior seguirá funcionando.', 'news-field-help'));
         fields.title.addEventListener('input', () => {
             if (!row && !fields.slug.dataset.custom) fields.slug.value = C.slugify(fields.title.innerText);
             schedulePreviewUpdate();

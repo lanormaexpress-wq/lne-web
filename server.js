@@ -467,6 +467,11 @@ if (dublyoPool) {
         try {
             if (slug && slug !== 'preview' && slug !== 'archivo') {
                 data = await publicArticle(slug);
+                if (data.slug !== slug) {
+                    const queryAt = req.originalUrl.indexOf('?');
+                    const query = queryAt < 0 ? '' : req.originalUrl.slice(queryAt);
+                    return res.set('Cache-Control','no-store').redirect(301, '/noticias/' + encodeURIComponent(data.slug) + query);
+                }
                 cover = newsContent.media(data.document.cover?.path, true);
             } else if (!slug && !req.query.q && !req.query.categoria && !req.query.category && req.query.archivo !== '1') {
                 data = await publicList({ view:'cards' });

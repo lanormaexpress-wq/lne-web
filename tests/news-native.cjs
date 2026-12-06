@@ -13,6 +13,7 @@ const users={owner:{id:owner,app_metadata:{role:'owner'},admin_permissions:{}},w
 const pool={connect:async()=>({...pool,release(){}}),async query(sql,args=[]){
  let result=[];
  if(/^(BEGIN|COMMIT|ROLLBACK)$/.test(sql))return {rows:[],rowCount:0};
+ if(sql.includes('pg_advisory_xact_lock'))return {rows:[],rowCount:0};
  if(sql.includes('INSERT INTO')&&sql.includes('.news_articles')){
   const row={id:crypto.randomUUID(),document:args[0],slug:args[1],author_id:args[2],revision:1,state:args[3],published_at:args[3]==='publicado'?new Date().toISOString():null};rows.set(row.id,row);result=[row];
  }else if(sql.includes('SELECT * FROM')&&sql.includes('.news_articles WHERE id=')){result=rows.has(args[0])?[rows.get(args[0])]:[];
@@ -23,6 +24,10 @@ const pool={connect:async()=>({...pool,release(){}}),async query(sql,args=[]){
   r.revision++;result=[r];
  }else if(sql.includes('INSERT INTO')&&sql.includes('.news_publications')){publications.set(args[0],{article_id:args[0],slug:args[1],document:args[2],revision:args[3],published_at:args[4]});
  }else if(sql.includes('SELECT * FROM')&&sql.includes('.news_publications WHERE slug=')){result=[...publications.values()].filter(r=>r.slug===args[0]);
+ }else if(sql.includes('SELECT publication.*')){
+  result=[...publications.values()].filter(r=>rows.get(r.article_id)?.document.previous_slugs?.includes(args[0]));
+ }else if(sql.includes('id IS DISTINCT FROM')){
+  result=[...rows.values()].filter(r=>r.id!==args[1] && (r.slug===args[0] || r.document.previous_slugs?.includes(args[0])));
  }else if(sql.includes('json_agg(entry')&&sql.includes('.news_publications')) {
   const ordered = [...publications.values()].sort((a,b) => b.published_at.localeCompare(a.published_at) || b.article_id.localeCompare(a.article_id));
   result=[{total:ordered.length,articles:ordered.slice(args[3],args[3]+args[2])}];
@@ -53,6 +58,17 @@ const server=app.listen(0,'127.0.0.1',async()=>{
   assert.equal((await call('/public/noticia-aislada')).data.document.title,'Corregida');
   r=await call('/admin/articles/'+id,'reviewer','PATCH',{document:{...doc,title:'Actualizada'},revision:r.data.revision,state:'publicado'});assert.equal(r.status,200);assert.equal(publications.size,1);assert.equal(rows.size,1);
   assert.equal((await call('/public/noticia-aislada')).data.document.title,'Actualizada');
+  const original = r.data;
+  for (const slug of ['noticia-corta','noticia-final','noticia-aislada']) {
+   r=await call('/admin/articles/'+id,'reviewer','PATCH',{document:{...doc,slug},revision:r.data.revision,state:'publicado'});
+   assert.equal(r.status,200);
+   assert.equal(r.data.published_at,original.published_at);
+   const publicRow=(await call('/public/noticia-aislada')).data;
+   assert.equal(publicRow.slug,slug);
+   assert.equal(publicRow.document.previous_slugs,undefined);
+  }
+  assert.equal((await call('/public/noticia-corta')).data.slug,'noticia-aislada');
+  assert.equal((await call('/admin/articles','owner','POST',{document:{...doc,slug:'noticia-final'}})).status,409);
   const other=await call('/admin/articles','owner','POST',{document:{...doc,slug:'otra-noticia'}});
   assert.equal((await call('/admin/articles/'+other.data.id,'writer','PATCH',{document:doc,revision:1})).status,403,'Writer cannot modify another author');
   assert.equal((await call('/admin/articles/'+id,'writer','DELETE')).status,403);
