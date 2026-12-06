@@ -10,12 +10,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (bootstrap.pageName === 'codigo') window.LNELegislacion.mount({ hydrate: true });
         if (bootstrap.pageName === 'formacion') window.LNEFormacionUI.mountDirectory({ hydrate: true });
         if (bootstrap.pageName === 'curso') window.LNEFormacionUI.mountCourse({ topics: bootstrap.courseTopics });
-        if (bootstrap.pageName === 'home') {
-            const script = document.createElement('script');
-            script.src = '/home-search.js?v=3';
-            script.onload = () => script.remove();
-            document.body.appendChild(script);
-        }
+        if (bootstrap.pageName === 'home') window.LNEPublicOrbit?.mount();
         bindLinks();
     }
 
@@ -88,43 +83,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const explorerButton = document.createElement('button');
         explorerButton.type = 'button';
-        explorerButton.className = 'legislation-explorer-menu-link';
+        explorerButton.className = 'nav-panel-footer';
         explorerButton.dataset.openLegislationExplorer = 'true';
-        explorerButton.innerHTML = '<i class="fa-solid fa-grid-2" aria-hidden="true"></i> Explorar legislación';
+        explorerButton.textContent = 'Explorar legislación';
 
         menu.replaceChildren(...featuredLinks, explorerButton);
     }
 
-    function bindLegislationMenuToggle() {
-        const menu = document.getElementById('legislacion-menu');
-        const dropdown = menu?.closest('.dropdown');
-        const trigger = dropdown?.querySelector('.dropbtn');
-        if (!dropdown || !trigger || trigger.dataset.lneLegislationBound) return;
-
-        trigger.dataset.lneLegislationBound = 'true';
-        trigger.setAttribute('aria-haspopup', 'true');
-        trigger.setAttribute('aria-expanded', 'false');
-
-        trigger.addEventListener('click', event => {
-            event.stopPropagation();
-            const isOpen = dropdown.classList.toggle('legislation-dropdown-open');
-            trigger.setAttribute('aria-expanded', String(isOpen));
-        });
-
-        document.addEventListener('click', event => {
-            if (!dropdown.contains(event.target)) {
-                dropdown.classList.remove('legislation-dropdown-open');
-                trigger.setAttribute('aria-expanded', 'false');
-            }
-        });
-
-        document.addEventListener('keydown', event => {
-            if (event.key === 'Escape') {
-                dropdown.classList.remove('legislation-dropdown-open');
-                trigger.setAttribute('aria-expanded', 'false');
-            }
-        });
-    }
 
     function renderFormationMenu() {
         const menu = document.getElementById('formacion-menu');
@@ -144,7 +109,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         links.forEach(link => {
             // Topic cards keep their native SEO URL; their own handler opens
             // the existing course modal after the initial markup is bound.
-            if (link.matches('.formacion-topic-card[data-topic-id]')) return;
+            if (link.matches('.formacion-topic-card[data-topic-id], [data-open-legislation-explorer]')) return;
             const href = link.getAttribute('href');
             if (href && !link.dataset.lneRouterBound) {
                 const targetUrl = new URL(href, document.baseURI);
@@ -217,10 +182,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.documentElement.dataset.lneDocument = 'false';
 
         // Restaurar el scroll del body por si había un modal de curso abierto antes de navegar
-        if (window.LNEHomeSearchController) {
-            window.LNEHomeSearchController.abort();
-            window.LNEHomeSearchController = null;
-        }
+        window.LNEPublicOrbit?.unmount();
+        document.dispatchEvent(new Event('lne:navigate'));
         if (window.LNEFormacionUI) window.LNEFormacionUI.unmount();
         document.body.style.overflow = '';
 
@@ -234,7 +197,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         window.LNEActiveFormationArea = route.area || null;
 
         const pageUrl = route.pageName === 'home'
-            ? '/pages/home.html?v=3'
+            ? '/pages/home.html?v=4'
             : `/pages/${route.pageName}.html`;
         const appContent = document.getElementById('app-content');
 
@@ -299,7 +262,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     window.LNERouter = Object.freeze({ navigate, getCourseUrl });
 
     renderLegislationMenu();
-    bindLegislationMenuToggle();
     renderFormationMenu();
     bindLinks();
     window.LNEDynamicLegislation?.ready.then(() => { renderLegislationMenu(); bindLinks(); });

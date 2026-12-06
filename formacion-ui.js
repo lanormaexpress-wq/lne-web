@@ -154,6 +154,7 @@
 
         const closeModal = () => {
             modal.classList.remove('active');
+            document.dispatchEvent(new Event('lne:overlay'));
             modal.setAttribute('aria-hidden', 'true');
             document.body.style.overflow = '';
             if (window.LNEActiveFormationArea) {
@@ -176,6 +177,7 @@
             modalDescription.textContent = area.description;
             if (!hydrate) renderAreaCourses(modalCourses, area);
             modal.classList.add('active');
+            document.dispatchEvent(new Event('lne:overlay'));
             modal.setAttribute('aria-hidden', 'false');
             document.body.style.overflow = 'hidden';
         }
@@ -376,6 +378,7 @@
         }
 
         modal.classList.add('active');
+        document.dispatchEvent(new Event('lne:overlay'));
         modal.setAttribute('aria-hidden', 'false');
         document.body.style.overflow = 'hidden';
 
@@ -422,6 +425,7 @@
 
     function closeTopicModal(modal, course) {
         modal.classList.remove('active');
+        document.dispatchEvent(new Event('lne:overlay'));
         modal.setAttribute('aria-hidden', 'true');
         document.body.style.overflow = '';
         if (activeTopicCleanup) {

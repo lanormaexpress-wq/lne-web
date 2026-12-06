@@ -202,6 +202,44 @@
         };
     }
 
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+    function animatePlaceholder(input, phrases) {
+      const fallback = input.placeholder;
+      let timer, phrase, length, erasing;
+      const canAnimate = () => !reducedMotion.matches && !document.hidden && !input.value && document.activeElement !== input && input.isConnected;
+
+      function step() {
+        if (!canAnimate()) return;
+        const example = phrases[phrase];
+        length += erasing ? -1 : 1;
+        input.placeholder = example.slice(0, length);
+        let delay = erasing ? 45 : 76;
+        if (length === example.length) {
+          erasing = true;
+          delay = 1450;
+        } else if (length === 0) {
+          phrase = (phrase + 1) % phrases.length;
+          erasing = false;
+          delay = 360;
+        }
+        timer = setTimeout(step, delay);
+      }
+
+      function restart() {
+        clearTimeout(timer);
+        input.placeholder = fallback;
+        phrase = 0;
+        erasing = phrases[0] === fallback;
+        length = erasing ? fallback.length : 0;
+        if (canAnimate()) timer = setTimeout(step, erasing ? 1700 : 420);
+      }
+      input.addEventListener('focus', restart);
+      input.addEventListener('blur', restart);
+      restart();
+      return restart;
+    }
+
     function initializeSearch(container) {
         const input = document.getElementById('inputBuscadorFlotante');
         const counter = document.getElementById('contadorMatches');
@@ -209,6 +247,13 @@
         const nextButton = document.getElementById('btnNavegarAbajo');
 
         if (!input || !counter || !previousButton || !nextButton) return;
+
+        const numbers = [...new Set(Array.from(container.querySelectorAll('[data-num]'), article => article.dataset.num.toUpperCase()))];
+        const roman = numbers.filter(number => /^[IVXLCDM]{1,4}$/.test(number));
+        const arabic = numbers.filter(number => /^\d{1,4}$/.test(number));
+        const examples = [...new Set([...roman.slice(0, 2), ...arabic.slice(0, 3), ...arabic, ...roman])]
+            .slice(0, 5).map(number => 'Artículo ' + number);
+        if (examples.length) animatePlaceholder(input, [input.placeholder, ...examples]);
 
         const markInstance = typeof window.Mark === 'function'
             ? new window.Mark(container)

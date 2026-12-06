@@ -1,23 +1,70 @@
-<section class="hero">
-        <video class="bg-video" autoplay loop muted playsinline preload="auto" poster="assets/imagenes/fondo-poster.png">
-            <source src="assets/fondo.mp4" type="video/mp4">
-        </video>
-
-        <div class="hero-content">
-            <h1>Bienvenido a La Norma Express</h1>
-            <p>Encuentra información sobre Derecho Civil, Penal y Constitucional.</p>
-            <div class="search-box">
-                <input type="text" id="buscador-principal" placeholder="¿Qué tema legal buscas hoy?" autocomplete="off">
-                <button id="btn-buscar-principal">Buscar</button>
-                <div id="buscador-sugerencias" class="sugerencias-box" style="display: none;"></div>
-            </div>
+  <svg width="0" height="0" class="home-icons" aria-hidden="true">
+    <symbol id="inicio-scale" viewBox="0 0 24 24">
+      <path class="engraved-fill" d="M3.1 14.6h6.5a3.3 3.3 0 0 1-6.5 0Zm11.3 0h6.5a3.3 3.3 0 0 1-6.5 0ZM6.8 20.9l.8-1.7h8.8l.8 1.7Z"/>
+      <path d="M5.8 21h12.4m-9.6-1.9 2.3-1.3V6h2.2v11.8l2.3 1.3M3.2 8.4c3.4.1 5.8-2.6 8.8-2.6s5.4 2.7 8.8 2.6M6.4 8l-3.3 6.6m3.3-6.6 3.2 6.6M17.6 8l-3.2 6.6m3.2-6.6 3.3 6.6"/>
+      <path class="engraved-accent" d="M12 2.2 13.7 4 12 5.8 10.3 4ZM11 11.6h2m-2 3.3h2"/>
+    </symbol>
+    <symbol id="inicio-columns" viewBox="0 0 24 24">
+      <path class="engraved-fill" d="M2.6 8.7 12 3.8l9.4 4.9v1.1H2.6zM3.8 18.8h16.4v1.8H3.8z"/>
+      <path d="M2.6 20.7h18.8M4.1 18.8h15.8M4.8 11.7h3.1m2.55 0h3.1m2.55 0h3.1M5.2 18.8v-5.6m2.3 5.6v-5.6m3.35 5.6v-5.6m2.3 5.6v-5.6m3.35 5.6v-5.6m2.3 5.6v-5.6M6.3 14.7v2.7m5.7-2.7v2.7m5.7-2.7v2.7"/>
+      <path class="engraved-accent" d="m9.1 8 2.9-1.6L14.9 8Z"/>
+    </symbol>
+    <symbol id="inicio-gavel" viewBox="0 0 24 24">
+      <g transform="rotate(-42 12 11)">
+        <path class="engraved-fill" d="M7.2 4h9.6v1.8H7.2zM8.4 5.8h7.2v5.1H8.4zM7.2 10.9h9.6v1.8H7.2z"/>
+        <path d="M11 12.8V21a1 1 0 0 0 2 0v-8.2"/>
+        <path class="engraved-accent" d="M10.5 7.4v2m3-2v2"/>
+      </g>
+      <path d="M2.7 21h9.1m-8-1.8h6.9"/>
+    </symbol>
+    <symbol id="inicio-news" viewBox="0 0 24 24">
+      <path d="M5.1 19.9V4.8h14.5v12.9c0 1.3-.7 2.2-2 2.2H5.1c-1.1 0-1.9-.8-1.9-1.9v-5.5h1.9"/>
+      <path class="engraved-accent" d="M7.6 8.5h9.5m-9.5 2h9.5"/>
+      <path class="engraved-fill" d="M7.8 12.8h3.9v4.3H7.8z"/><path d="M14 13.2h3.1M14 15h3.1M14 16.8h3.1"/>
+    </symbol>
+    <symbol id="inicio-book" viewBox="0 0 24 24">
+      <path class="engraved-fill" d="M12 6.5c-2.8-2-5.6-2.4-8.5-1.6v12.6c3.1-.5 6.1.1 8.5 2 2.4-1.9 5.4-2.5 8.5-2V4.9c-2.9-.8-5.7-.4-8.5 1.6Z"/>
+      <path d="M2.1 7v12.5c3.4-.5 6.8 0 9.9 1.9 3.1-1.9 6.5-2.4 9.9-1.9V7M12 6.5v12.6M5.5 8c1.6 0 2.9.4 4.1 1m-4.1 2c1.6 0 2.9.4 4.1 1m-4.1 2c1.6 0 2.9.4 4.1 1m4.8-2.5c1.2-.6 2.5-1 4.1-1m-4.1 4c1.2-.6 2.5-1 4.1-1"/>
+      <path class="engraved-accent" d="M15.2 5.3v4l1.1-.8 1.1.8V4.9"/>
+    </symbol>
+    <symbol id="inicio-doc" viewBox="0 0 24 24">
+      <path class="engraved-fill" d="M5 4.1h8l4.8 4.8v11H5z"/><path d="M13 4.1v4.8h4.8M8.1 10.1h2.5m-2.5 3.1h6.4m-6.4 2.6h2.1"/>
+      <path class="engraved-accent" d="m11.2 17.8 1-.5.9-1.4 1.1 1.1.9-.9"/><path d="M8.1 2.6h6.7L20 7.8v9.5"/>
+    </symbol>
+    <symbol id="inicio-study" viewBox="0 0 24 24">
+      <path class="engraved-fill" d="M2.7 9.2 12 4.4l9.3 4.8-9.3 4.7zM6.6 11.3v4.8c2.5 2.6 8.3 2.6 10.8 0v-4.8"/>
+      <path d="M8.2 15c2.35 1.1 5.25 1.1 7.6 0"/><path class="engraved-accent" d="M12 9.1l8.5 2.1v4.4l-.7 2.3h1.4l-.7-2.3"/>
+    </symbol>
+    <symbol id="inicio-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m14.5 14.5 4 4"/></symbol>
+    <symbol id="inicio-shield" viewBox="0 0 24 24">
+      <path class="engraved-fill" d="M12 3.5c2.2 1.2 4.7 2.1 7 2.5v4.9c0 4.1-2.4 7.2-7 9.7-4.6-2.5-7-5.6-7-9.7V6c2.3-.4 4.8-1.3 7-2.5Z"/>
+      <path d="M12 6.1c1.6.8 3.2 1.4 4.8 1.7v3.1c0 3.1-1.6 5.3-4.8 7.3-3.2-2-4.8-4.2-4.8-7.3V7.8c1.6-.3 3.2-.9 4.8-1.7Z"/>
+      <path class="engraved-accent" d="M12 9v6.8m-2.5-5.1h5m-4 5.1h3"/>
+    </symbol>
+  </svg>
+    <section class="home-hero" aria-labelledby="home-title">
+      <div class="home-hero-inner">
+        <div class="home-intro">
+          <p class="home-kicker">Conocimiento jurídico</p>
+          <h1 id="home-title">Más allá<br> de la norma.</h1>
+          <p>Consulta, aprende y mantente informado. Legislación, formación, actualidad y herramientas jurídicas en un solo espacio.</p>
         </div>
+        <div class="orbital-stage">
+          <div class="orbital-rings" aria-hidden="true">
+            <svg viewBox="0 0 680 600" preserveAspectRatio="none"><ellipse cx="340" cy="300" rx="276" ry="234" transform="rotate(-19 340 300)" stroke-dasharray="462 91 293 740"/><ellipse cx="340" cy="300" rx="207" ry="168" transform="rotate(27 340 300)" stroke-dasharray="200 58 370 150"/><path d="M138 431c85-189 304-294 449-224M127 176c100 165 271 253 477 217" stroke-opacity=".32"/></svg>
+          </div>
+          <div class="orbital-core" aria-hidden="true"><div class="bubble-reaction"><div class="orb-glass"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#inicio-scale"/></svg></div></div></div>
+          <div class="orbital-motes" aria-hidden="true"></div>
+          <div class="orbital-satellites" role="group" aria-label="Accesos rápidos"></div>
+        </div>
+        <a class="home-scroll" href="#legislacion">Constitución, códigos y leyes <span aria-hidden="true"></span></a>
+      </div>
     </section>
-
-    <section class="container">
-        <h2 style="margin-bottom: 25px;">Constitución, códigos y leyes.</h2>
-        <div id="legislacion-home-cards" class="grid-categorias"></div>
-
+    <section id="legislacion" class="home-legislation" aria-labelledby="home-laws-title">
+      <div class="home-laws-inner">
+        <h2 id="home-laws-title">Constitución, códigos y leyes</h2>
+        <div id="legislacion-home-cards" class="home-laws-grid"></div>
+        <a class="home-all-laws" href="/legislacion" data-open-legislation-explorer>Ver toda la legislación</a>
+      </div>
     </section>
-
-    <script src="home-search.js?v=3"></script>
+<script>window.LNEPublicOrbit?.mount(); window.LNEHomeCards?.();</script>

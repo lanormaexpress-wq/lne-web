@@ -7,13 +7,12 @@
     const RESULTS_PER_GROUP = 3;
     const SEARCH_DEBOUNCE_MS = 280;
     const PLACEHOLDER_TERMS = [
-        '¿Qué tema legal buscas hoy?',
         'Busca un artículo...',
         'Busca un curso...',
         'Busca un código o una ley...',
         'Busca un resumen...'
     ];
-    const STATIC_PLACEHOLDER = 'Buscar en La Norma Express...';
+    const STATIC_PLACEHOLDER = 'Busca un código o una ley';
 
     if (window.LNEHomeSearchController) window.LNEHomeSearchController.abort();
     const controller = new AbortController();
@@ -23,7 +22,6 @@
     const input = document.getElementById('buscador-principal');
     const suggestionsBox = document.getElementById('buscador-sugerencias');
     const searchButton = document.getElementById('btn-buscar-principal');
-    const legislationCards = document.getElementById('legislacion-home-cards');
     if (!input || !suggestionsBox || !searchButton) return;
 
     let indexPromise;
@@ -110,18 +108,27 @@
     }
 
     function renderHomeCards() {
+        const legislationCards = document.getElementById('legislacion-home-cards');
         if (!legislationCards) return;
         if (legislationCards.children.length) return;
-        window.LNENormas.all.forEach(norma => {
-            if (!norma.homeCard) return;
+        const symbols = ['columns', 'book', 'gavel'];
+        window.LNENormas.all.filter(norma => norma.homeCard).forEach((norma, index) => {
             const card = document.createElement('a');
             card.href = norma.url;
-            card.className = 'card';
-            card.style.cssText = 'text-decoration: none; color: inherit; display: block;';
-            card.innerHTML = `
-                <img src="${norma.homeCard.image}" alt="${norma.homeCard.imageAlt}" class="icono-rama">
-                <h3>${norma.homeCard.title}</h3>
-                <p>${norma.homeCard.description}</p>`;
+            card.className = 'law-card';
+            const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+            svg.setAttribute('viewBox','0 0 24 24');
+            svg.setAttribute('aria-hidden','true');
+            const icon = document.createElementNS(svg.namespaceURI,'use');
+            icon.setAttribute('href','#inicio-' + (symbols[index] || 'book'));
+            svg.append(icon);
+            const text = document.createElement('span');
+            const title = document.createElement('strong');
+            const description = document.createElement('small');
+            title.textContent = norma.homeCard.title;
+            description.textContent = norma.homeCard.description;
+            text.append(title, description);
+            card.append(svg, text);
             legislationCards.appendChild(card);
         });
     }
@@ -312,13 +319,17 @@
         if (firstResult) openResult(firstResult);
     }
 
+    window.LNEHomeCards = renderHomeCards;
     renderHomeCards();
     input.setAttribute('role', 'combobox');
     input.setAttribute('aria-autocomplete', 'list');
     input.setAttribute('aria-controls', 'buscador-sugerencias');
     input.setAttribute('aria-expanded', 'false');
     suggestionsBox.setAttribute('role', 'listbox');
-    restartPlaceholderAnimation();
+    input.placeholder = STATIC_PLACEHOLDER;
+    placeholderCharacterIndex = PLACEHOLDER_TERMS[0].length;
+    deletingPlaceholder = true;
+    if (!hasReducedMotion()) placeholderTimer = window.setTimeout(animatePlaceholder, 1700);
 
     input.addEventListener('focus', () => {
         stopPlaceholderAnimation();
@@ -357,7 +368,11 @@
         }
     }, { signal });
 
-    searchButton.addEventListener('click', openFirstResult, { signal });
+    input.form.addEventListener('submit', event => {
+        event.preventDefault();
+        openFirstResult();
+    }, { signal });
+    document.addEventListener('lne:navigate', hideSuggestions, { signal });
     document.addEventListener('click', event => {
         const searchBox = document.querySelector('.search-box');
         if (searchBox && !searchBox.contains(event.target)) hideSuggestions();

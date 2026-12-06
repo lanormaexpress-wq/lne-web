@@ -45,7 +45,7 @@ const server = app.listen(0, '127.0.0.1', async () => {
     try {
         assert.equal(text('<p>Uno &amp; dos &oacute;</p><p>Tres</p><script>hidden</script>'), 'Uno & dos ó Tres');
         assert(!safeHtml('<svg onload="x()"></svg><script>x()</script><a href="javascript:x()">x</a>').includes('javascript:'));
-        const home = await request('/'); assert.equal(home.status, 200); assert(home.body.includes('<h1>Bienvenido a La Norma Express</h1>')); assert(home.body.includes('href="/legislacion/codigo-civil"'));
+        const home = await request('/'); assert.equal(home.status, 200); assert(home.body.includes('<h1 id="home-title">Más allá<br> de la norma.</h1>')); assert(home.body.includes('href="/legislacion/codigo-civil"'));
         assert.equal(home.headers.get('content-encoding'), 'gzip');
         assert(home.headers.get('vary').includes('Accept-Encoding'));
         await seo.sitemapCache.refresh();

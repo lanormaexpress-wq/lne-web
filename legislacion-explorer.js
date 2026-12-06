@@ -1,14 +1,4 @@
 (function () {
-    const CATEGORY_ORDER = [
-        'Códigos',
-        'Procesal',
-        'Penal',
-        'Civil y comercial',
-        'Laboral',
-        'Tributario y administrativo',
-        'Niñez y familia',
-        'Otras normas'
-    ];
 
     const PLACEHOLDER_TERMS = [
         'Buscar ley...',
@@ -19,7 +9,6 @@
     const STATIC_PLACEHOLDER = 'Buscar norma...';
     let overlay;
     let input;
-    let categorySelect;
     let results;
     let emptyState;
     let placeholderTimer;
@@ -104,8 +93,7 @@
         placeholderTimer = window.setTimeout(runPlaceholderAnimation, 420);
     }
 
-    function normaMatches(norma, query, category) {
-        if (category && norma.category !== category) return false;
+    function normaMatches(norma, query) {
         if (!query) return true;
 
         const searchableText = [
@@ -120,8 +108,7 @@
     function renderResults() {
         const normas = getAvailableNormas();
         const query = normalize(input.value);
-        const selectedCategory = categorySelect.value;
-        const matches = normas.filter(norma => normaMatches(norma, query, selectedCategory));
+        const matches = normas.filter(norma => normaMatches(norma, query));
 
         results.replaceChildren();
 
@@ -150,46 +137,15 @@
             : 'Las demás normas disponibles aparecerán aquí automáticamente.';
     }
 
-    function populateCategories() {
-        const availableCategories = new Set(getAvailableNormas().map(norma => norma.category).filter(Boolean));
-        const selectedCategory = categorySelect.value;
-
-        categorySelect.replaceChildren();
-        const allOption = document.createElement('option');
-        allOption.value = '';
-        allOption.textContent = 'Todas las categorías';
-        categorySelect.appendChild(allOption);
-
-        CATEGORY_ORDER.filter(category => availableCategories.has(category)).forEach(category => {
-            const option = document.createElement('option');
-            option.value = category;
-            option.textContent = category;
-            categorySelect.appendChild(option);
-        });
-
-        categorySelect.value = availableCategories.has(selectedCategory) ? selectedCategory : '';
-    }
-
-    function closeDropdown() {
-        const menu = document.getElementById('legislacion-menu');
-        menu?.closest('.dropdown')?.classList.remove('legislation-dropdown-open');
-        menu?.closest('.dropdown')?.querySelector('.dropbtn')?.setAttribute('aria-expanded', 'false');
-        if (menu) menu.style.display = 'none';
-    }
-
-    function restoreDropdown() {
-        const menu = document.getElementById('legislacion-menu');
-        if (menu) menu.style.removeProperty('display');
-    }
-
     function open() {
         if (!overlay) return;
 
-        closeDropdown();
+        if (!overlay.hidden) return;
+        document.dispatchEvent(new Event('lne:navigate'));
         previousBodyOverflow = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
         overlay.hidden = false;
-        populateCategories();
+        document.dispatchEvent(new Event('lne:overlay'));
         renderResults();
         restartPlaceholderAnimation();
     }
@@ -200,7 +156,7 @@
         clearPlaceholderTimer();
         overlay.hidden = true;
         document.body.style.overflow = previousBodyOverflow;
-        restoreDropdown();
+        document.dispatchEvent(new Event('lne:overlay'));
     }
 
     function buildExplorer() {
@@ -224,7 +180,7 @@
 
         title.id = 'legislation-explorer-title';
         title.textContent = 'Explorar legislación';
-        subtitle.textContent = 'Consulta y encuentra otras normas disponibles.';
+        subtitle.textContent = 'Normas más buscadas';
         closeButton.type = 'button';
         closeButton.className = 'legislation-explorer-close';
         closeButton.setAttribute('aria-label', 'Cerrar explorador de legislación');
@@ -237,14 +193,11 @@
         const controls = document.createElement('div');
         controls.className = 'legislation-explorer-controls';
         input = document.createElement('input');
-        categorySelect = document.createElement('select');
 
         input.type = 'search';
         input.className = 'legislation-explorer-search';
         input.autocomplete = 'off';
         input.setAttribute('aria-label', 'Buscar norma disponible');
-        categorySelect.className = 'legislation-explorer-category';
-        categorySelect.setAttribute('aria-label', 'Filtrar por categoría');
 
         input.addEventListener('focus', () => {
             clearPlaceholderTimer();
@@ -255,9 +208,8 @@
             renderResults();
         });
         input.addEventListener('blur', restartPlaceholderAnimation);
-        categorySelect.addEventListener('change', renderResults);
 
-        controls.append(input, categorySelect);
+        controls.append(input);
 
         results = document.createElement('div');
         results.className = 'legislation-norma-grid';
