@@ -53,7 +53,7 @@ const server=app.listen(0,'127.0.0.1',async()=>{
   assert.deepEqual(front.articles.map(entry => entry.document.slug), ['publicacion-directa','noticia-aislada']);
   assert.equal(front.articles[0].document.reading_minutes,5);
   assert.equal(front.articles[1].document.reading_minutes,1);
-  assert.equal(front.articles[0].document.content,undefined);
+  assert.deepEqual(C.validate(front.articles[0].document).content,[]);
   const archive = (await call('/public?view=cards&size=1&skipFeatured=1')).data;
   assert.equal(archive.total,1);
   assert.equal(archive.articles[0].document.slug,'noticia-aislada');
