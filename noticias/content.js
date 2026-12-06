@@ -197,7 +197,12 @@
         const sizeClass = ` news-inline-image-${info?.size || 'full'}`;
         const fig = node('figure', '', (cover ? 'lne-news-detail-cover' : 'news-inline-image') + sizeClass);
         if (!info || !media(info.path)) return fig;
-        const img = node('img'); img.src = media(info.path); img.alt = info.alt || '';
+        const img = node('img');
+        img.alt = info.alt || '';
+        img.decoding = 'async';
+        img.loading = cover ? 'eager' : 'lazy';
+        if (cover) img.fetchPriority = 'high';
+        img.src = media(info.path);
         const panorama = cover && info.coverMode !== 'full';
         applyImage(img, cover ? { ...info, fit:panorama ? 'wide' : 'natural' } : info);
         if (panorama) img.style.aspectRatio = '16 / 5';

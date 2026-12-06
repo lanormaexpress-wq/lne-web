@@ -459,9 +459,14 @@ if (dublyoPool) {
     const news = require('./lib/news/native.cjs')({ pool: dublyoPool, requireAdmin, authorizeMedia: summaryAdminRouter.authorizePage });
     app.use('/api/news', news);
     app.use('/admin/api/news', news);
-    app.get(['/noticias', '/noticias/:slug([a-z0-9-]+)'], (_req,res) => {
+    app.get(['/noticias', '/noticias/:slug([a-z0-9-]+)'], (req,res) => {
         const html = fs.readFileSync(path.join(__dirname,'pages/noticias.html'),'utf8');
-        const page = { url:_req.path, title:'Noticias — La Norma Express', description:'Actualidad jurídica de La Norma Express.', status:200, index:true, standalone:true, html };
+        const slug = req.params.slug;
+        const preload = slug && slug !== 'preview' ? '/api/news/public/' + encodeURIComponent(slug) :
+            !slug && !req.query.q && !req.query.categoria && !req.query.category && req.query.archivo !== '1' ?
+                '/api/news/public?view=cards&size=7' : '';
+        const page = { url:req.path, title:'Noticias — La Norma Express', description:'Actualidad jurídica de La Norma Express.', status:200, index:true, standalone:true, html };
+        if (preload) res.set('Link', `<${preload}>; rel=preload; as=fetch; crossorigin=anonymous`);
         res.set('Cache-Control','no-store').type('html').send(publicSeo.render(page));
     });
 }

@@ -20,8 +20,9 @@ const pool={connect:async()=>({...pool,release(){}}),async query(sql,args=[]){
   r.revision++;result=[r];
  }else if(sql.includes('INSERT INTO')&&sql.includes('.news_publications')){publications.set(args[0],{article_id:args[0],slug:args[1],document:args[2],revision:args[3],published_at:args[4]});
  }else if(sql.includes('SELECT * FROM')&&sql.includes('.news_publications WHERE slug=')){result=[...publications.values()].filter(r=>r.slug===args[0]);
- }else if(sql.includes('SELECT * FROM')&&sql.includes('.news_publications WHERE')){result=[...publications.values()];
- }else if(sql.includes('SELECT count(*) FROM')&&sql.includes('.news_publications')){result=[{count:publications.size}];
+ }else if(sql.includes('json_agg(entry')&&sql.includes('.news_publications')) {
+  const ordered = [...publications.values()].sort((a,b) => b.published_at.localeCompare(a.published_at) || b.article_id.localeCompare(a.article_id));
+  result=[{total:ordered.length,articles:ordered.slice(args[3],args[3]+args[2])}];
  }else throw Error('Unhandled fixture SQL: '+sql);
  return {rows:structuredClone(result),rowCount:result.length};
 }};
@@ -45,9 +46,17 @@ const server=app.listen(0,'127.0.0.1',async()=>{
   const other=await call('/admin/articles','owner','POST',{document:{...doc,slug:'otra-noticia'}});
   assert.equal((await call('/admin/articles/'+other.data.id,'writer','PATCH',{document:doc,revision:1})).status,403,'Writer cannot modify another author');
   assert.equal((await call('/admin/articles/'+id,'writer','DELETE')).status,403);
-  const direct=await call('/admin/articles','owner','POST',{document:{...doc,slug:'publicacion-directa'},state:'publicado'});
+  const direct=await call('/admin/articles','owner','POST',{document:{...doc,slug:'publicacion-directa',reading_minutes:5},state:'publicado'});
   assert.equal(direct.status,201);assert.equal(direct.data.revision,1);assert.equal(direct.data.state,'publicado');
   assert.equal((await call('/admin/articles','owner','POST',{document:{...doc,slug:'sin-categoria',category:''},state:'publicado'})).status,400);
+  const front = (await call('/public?view=cards&size=7')).data;
+  assert.deepEqual(front.articles.map(entry => entry.document.slug), ['publicacion-directa','noticia-aislada']);
+  assert.equal(front.articles[0].document.reading_minutes,5);
+  assert.equal(front.articles[1].document.reading_minutes,1);
+  assert.equal(front.articles[0].document.content,undefined);
+  const archive = (await call('/public?view=cards&size=1&skipFeatured=1')).data;
+  assert.equal(archive.total,1);
+  assert.equal(archive.articles[0].document.slug,'noticia-aislada');
   console.log('PASS Noticias: envío directo a revisión, publicación y edición en una operación, permisos y versión única.');
  }catch(e){console.error(e);process.exitCode=1;}finally{server.close();}
 });
