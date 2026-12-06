@@ -5,6 +5,7 @@ const crypto=require('node:crypto');
 const sharp=require('sharp');
 const catalog=require('../admin-permission-catalog');
 const C=require('../noticias/content');
+const { buildEditableDocx }=require('../lib/legal-converter/docx_exporter');
 const rows=new Map(),publications=new Map();
 const owner=crypto.randomUUID(),writer=crypto.randomUUID(),reviewer=crypto.randomUUID();
 const imagePath = owner+'/'+crypto.randomUUID()+'.png';
@@ -47,6 +48,21 @@ const server=app.listen(0,'127.0.0.1',async()=>{
  const call=async(path,actor,method='GET',body)=>{const r=await fetch(base+path,{method,headers:{'Content-Type':'application/json',...(actor?{Authorization:actor}:{})},...(body?{body:JSON.stringify(body)}:{})});return {status:r.status,data:await r.json()};};
  try{
   assert.equal((await call('/admin/articles')).status,401);
+  const word = buildEditableDocx([
+   {type:'title',text:'El REINFO llega a su recta final y la Ley MAPE abre un nuevo escenario'},
+   {type:'paragraph',text:'Párrafo de desarrollo.'},
+   {type:'table',rows:[['Antes','Después'],['Plazo','Nuevo régimen']]}
+  ]);
+  const uploaded=await fetch(base+'/admin/import-docx',{method:'POST',headers:{
+   Authorization:'owner','Content-Type':'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  },body:word});
+  assert.equal(uploaded.status,200);
+  const imported=(await uploaded.json()).document;
+  assert.equal(imported.publication_date,C.todayInLima());
+  assert.equal(imported.slug,'reinfo-llega-recta-final-ley-mape');
+  assert.equal(imported.content[1].rows[0][1][0].text,'Nuevo régimen');
+  imported.content[0].runs[0].scale=113;
+  assert.equal(C.validate(imported).content[0].runs[0].scale,113);
   originalImage = await sharp({create:{width:1800,height:900,channels:3,background:'#152236'}}).png().toBuffer();
   const doc={version:1,title:'Noticia de prueba aislada',slug:'noticia-aislada',category:C.categories[0],summary:'Resumen',content:[],sources:[]};
   let r=await call('/admin/articles','writer','POST',{document:doc,state:'revision'});assert.equal(r.status,201);assert.equal(r.data.state,'revision');const id=r.data.id;

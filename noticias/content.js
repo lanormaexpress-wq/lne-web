@@ -40,6 +40,16 @@
         papelera:['borrador']
     };
     const slugify = text => String(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 140);
+    function suggestSlug(title) {
+        const words = slugify(title.split(/[:!?—]/u)[0]).split('-').filter(Boolean);
+        const fillers = new Set(['el','la','los','las','un','una','de','del','al','a','en','y','que','para','por','con','se','su','sus']);
+        const useful = words.filter(word => !fillers.has(word));
+        const slug = (useful.length ? useful : words).slice(0,6).join('-');
+        return slug.length > 60 ? slug.slice(0,60).replace(/-[^-]*$/, '') || slug.slice(0,60) : slug;
+    }
+    function todayInLima() {
+        return new Intl.DateTimeFormat('sv-SE', { timeZone:'America/Lima', year:'numeric', month:'2-digit', day:'2-digit' }).format(new Date());
+    }
     function text(value, max, required = false) {
         if (typeof value !== 'string' || value.length > max || required && !value.trim()) throw Error(`Texto inválido (máximo ${max} caracteres).`);
         return value.trim();
@@ -84,6 +94,7 @@
             if (run.italic === true) result.italic = true;
             if (run.underline === true) result.underline = true;
             if (Number.isInteger(run.size) && run.size >= 1 && run.size <= 7) result.size = run.size;
+            if (Number.isInteger(run.scale) && run.scale >= 25 && run.scale <= 400) result.scale = run.scale;
             for (const [mark,palette] of [['color',textColors],['highlight',highlights]]) {
                 if (Object.hasOwn(palette,run[mark])) result[mark] = run[mark];
             }
@@ -183,7 +194,13 @@
                 mark.append(part);
                 part = mark;
             }
-            if (run.size) {
+            if (run.scale) {
+                const size = node('span');
+                size.dataset.newsScale = run.scale;
+                size.style.fontSize = run.scale + '%';
+                size.append(part);
+                part = size;
+            } else if (run.size) {
                 const size = node('font');
                 size.setAttribute('size',String(run.size));
                 size.append(part);
@@ -489,5 +506,5 @@
         sources.append(list);
         return sources;
     }
-    return Object.freeze({ textColors, highlights, coverSummaryLimit, paletteKey, categories, states, labels, transitions, calloutLabels, iconLabels, accentLabels, keyAccents, calloutAccents, slugify, safeLink, assetPath, media, validate, paths, node, appendRuns, figure, imageCaption, body, applyImage, article, header, articleMeta, articleAuthor, publicationTime, styleSubtitle, renderBlock, blockHeading, quoteParts, renderSources, readingTime, estimateReadingMinutes, storyKey });
+    return Object.freeze({ textColors, highlights, coverSummaryLimit, paletteKey, categories, states, labels, transitions, calloutLabels, iconLabels, accentLabels, keyAccents, calloutAccents, slugify, suggestSlug, todayInLima, safeLink, assetPath, media, validate, paths, node, appendRuns, figure, imageCaption, body, applyImage, article, header, articleMeta, articleAuthor, publicationTime, styleSubtitle, renderBlock, blockHeading, quoteParts, renderSources, readingTime, estimateReadingMinutes, storyKey });
 });

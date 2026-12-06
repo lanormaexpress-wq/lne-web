@@ -381,6 +381,11 @@
             if (['I','EM'].includes(n.tagName) || n.style.fontStyle === 'italic') next.italic = true;
             const fontSize = Number(n.dataset.newsSize || (n.tagName === 'FONT' && n.getAttribute('size')));
             if (Number.isInteger(fontSize) && fontSize >= 1 && fontSize <= 7) next.size = fontSize;
+            const scale = Number(n.dataset.newsScale);
+            if (Number.isInteger(scale) && scale >= 25 && scale <= 400) {
+                next.scale = scale;
+                delete next.size;
+            }
             if (n.tagName === 'U' || /\bunderline\b/.test(n.style.textDecorationLine || n.style.textDecoration)) next.underline = true;
             if (n.tagName === 'A' && C.safeLink(n.getAttribute('href'))) next.href = C.safeLink(n.getAttribute('href'));
             result.push(...inlineRuns(n, next));
@@ -800,6 +805,7 @@
                 wordFile.value = '';
                 if (!file) return;
                 importWord.disabled = true;
+                wordStatus.setAttribute('role','status');
                 wordStatus.textContent = 'Leyendo el Word…';
                 const version = state.editVersion;
                 try {
@@ -812,6 +818,8 @@
                     if (version !== state.editVersion) throw Error('La hoja cambió durante la importación. Vuelve a intentarlo.');
                     editor(null,true,result.document);
                 } catch (error) {
+                    if (!heading.isConnected) return;
+                    wordStatus.setAttribute('role','alert');
                     wordStatus.textContent = error.message;
                 } finally {
                     importWord.disabled = false;
@@ -1019,6 +1027,7 @@
             const current = getSelection();
             if (current.rangeCount && activeText.contains(current.anchorNode) && activeText.contains(current.focusNode)) {
                 selection = current.getRangeAt(0).cloneRange();
+                if (document.activeElement !== sizeInput) sizeInput.value = selectionScale();
                 if (activeText === host && !document.activeElement?.closest('button,input,select,textarea')) {
                     bodySelection = selection.cloneRange();
                     selectBlock(current.anchorNode);
@@ -1242,12 +1251,19 @@
             event.preventDefault();
             const html = event.clipboardData.getData('text/html');
             const plain = event.clipboardData.getData('text/plain');
-            const temp = html ? new DOMParser().parseFromString(html, 'text/html').body : document.createElement('div');
-            if (!html) temp.textContent = plain;
-            const clean = el('div');
-            renderBlocks(clean, parseBlocks(temp));
-            restore();
-            document.execCommand('insertHTML', false, clean.innerHTML);
+            const cursor = getSelection();
+            const anchor = cursor.anchorNode;
+            const anchorElement = anchor?.nodeType === 1 ? anchor : anchor?.parentElement;
+            const box = anchorElement?.closest('.dossier-keys li, .lne-news-callout > p, .dossier-criterion > p');
+            if (box?.contains(cursor.focusNode)) {
+                document.execCommand('insertText', false, plain.replace(/\s*\r?\n\s*/g,' '));
+            } else {
+                const temp = html ? new DOMParser().parseFromString(html, 'text/html').body : document.createElement('div');
+                if (!html) temp.textContent = plain;
+                const clean = el('div');
+                renderBlocks(clean, parseBlocks(temp));
+                document.execCommand('insertHTML', false, clean.innerHTML);
+            }
             remember();
             markDirty();
             schedulePreviewUpdate();
@@ -1316,9 +1332,10 @@
 
         // Side panel: Metadatos
         add(side, 'Slug / URL pública', 'slug', doc.slug, 'input', 140);
+        if (importedDocument && doc.slug && doc.slug !== C.suggestSlug(doc.title)) fields.slug.dataset.custom = '1';
         if (row?.published_at) side.append(el('p', 'Usa «Publicar cambios» para actualizar el enlace. La dirección anterior seguirá funcionando.', 'news-field-help'));
         fields.title.addEventListener('input', () => {
-            if (!row && !fields.slug.dataset.custom) fields.slug.value = C.slugify(fields.title.innerText);
+            if (!row && !fields.slug.dataset.custom) fields.slug.value = C.suggestSlug(fields.title.innerText);
             schedulePreviewUpdate();
         });
         fields.slug.oninput = () => { fields.slug.dataset.custom = '1'; markDirty(); schedulePreviewUpdate(); };
@@ -1355,38 +1372,77 @@
         side.append(readingEstimate);
         const sizeControls = el('fieldset', '', 'news-title-size');
         sizeControls.setAttribute('aria-label','Tamaño de selección');
-        const sizeStatus = el('output');
-        sizeStatus.setAttribute('aria-live','polite');
-        function changeSelectionSize(direction) {
+        const sizeInput = el('input');
+        sizeInput.type = 'number';
+        sizeInput.min = 25;
+        sizeInput.max = 400;
+        sizeInput.value = 100;
+        sizeInput.disabled = !editable;
+        sizeInput.setAttribute('aria-label','Tamaño del texto en porcentaje');
+        const legacyScale = [100,70,85,100,115,135,160,190];
+        const sizeMark = '[data-news-scale],[data-news-size],font[size]';
+        function selectionScale() {
+            const start = selection?.startContainer;
+            const mark = (start?.nodeType === 1 ? start : start?.parentElement)?.closest(sizeMark);
+            return Number(mark?.dataset.newsScale) || legacyScale[Number(mark?.dataset.newsSize || mark?.getAttribute('size'))] || 100;
+        }
+        function changeSelectionSize(requested) {
+            const value = Math.max(25, Math.min(400, Math.round(requested)));
             if (!editable || !selection || selection.collapsed || !activeText.contains(selection.commonAncestorContainer)) {
                 status.textContent = 'Selecciona primero el texto cuyo tamaño quieres cambiar.';
+                sizeInput.value = selectionScale();
                 return;
             }
-            const start = selection.startContainer.nodeType === 1 ? selection.startContainer : selection.startContainer.parentElement;
-            const current = start.closest('[data-news-size],font[size]');
-            const value = Math.max(1,Math.min(7,Number(current?.dataset.newsSize || current?.getAttribute('size') || 3) + direction));
+            const {startContainer,endContainer,startOffset,endOffset} = selection;
+            const walker = document.createTreeWalker(activeText, NodeFilter.SHOW_TEXT);
+            const pieces = [];
+            while (walker.nextNode()) {
+                const text = walker.currentNode;
+                if (!selection.intersectsNode(text) || text.parentElement.closest('[contenteditable="false"]')) continue;
+                const from = text === startContainer ? startOffset : 0;
+                const to = text === endContainer ? endOffset : text.length;
+                if (from < to) pieces.push({text,from,to});
+            }
+            if (!pieces.length) return;
+            recordEdit();
             restore();
-            document.execCommand('fontSize',false,String(value));
+            const spans = pieces.map(({text,from,to}) => {
+                const parent = text.parentElement;
+                let base = parent;
+                for (let mark = parent.closest(sizeMark); mark && activeText.contains(mark); mark = base.closest(sizeMark)) base = mark.parentElement;
+                const ratio = parseFloat(getComputedStyle(base).fontSize) / parseFloat(getComputedStyle(parent).fontSize);
+                if (to < text.length) text.splitText(to);
+                const part = from ? text.splitText(from) : text;
+                const span = el('span');
+                span.dataset.newsScale = value;
+                span.style.fontSize = (value * ratio) + '%';
+                part.before(span);
+                span.append(part);
+                return span;
+            });
+            const range = document.createRange();
+            range.setStart(spans[0].firstChild,0);
+            range.setEnd(spans.at(-1).firstChild,spans.at(-1).firstChild.length);
+            getSelection().removeAllRanges();
+            getSelection().addRange(range);
             remember();
-            sizeStatus.textContent = Math.round(({1:.7,2:.85,3:1,4:1.15,5:1.35,6:1.6,7:1.9})[value] * 100) + '%';
+            sizeInput.value = value;
             markDirty();
             schedulePreviewUpdate();
         }
-        const smaller = button('A−', () => changeSelectionSize(-1));
-        const larger = button('A+', () => changeSelectionSize(1));
+        sizeInput.onchange = () => changeSelectionSize(sizeInput.valueAsNumber || selectionScale());
+        sizeInput.onkeydown = event => {
+            if (event.key === 'Enter') { event.preventDefault(); sizeInput.blur(); }
+        };
+        const smaller = button('A−', () => changeSelectionSize(selectionScale() - 1));
+        const larger = button('A+', () => changeSelectionSize(selectionScale() + 1));
         smaller.onmousedown = larger.onmousedown = event => event.preventDefault();
         showSymbol(smaller,'A−','Disminuir tamaño del texto seleccionado');
         showSymbol(larger,'A+','Aumentar tamaño del texto seleccionado');
-        function setTitleSize(size, editing = true) {
-            titleSize = Math.max(-2,Math.min(2,size));
-            hero.style.setProperty('--dossier-title-step', titleSize);
-            sizeStatus.textContent = titleSize ? `${titleSize > 0 ? '+' : ''}${titleSize}` : 'Normal';
-            smaller.disabled = larger.disabled = !editable;
-            if (editing) { markDirty(); schedulePreviewUpdate(); }
-        }
-        sizeControls.append(smaller,sizeStatus,larger);
+        smaller.disabled = larger.disabled = !editable;
+        sizeControls.append(smaller,sizeInput,el('span','%'),larger);
         toolbar.prepend(sizeControls);
-        setTitleSize(titleSize,false);
+        hero.style.setProperty('--dossier-title-step', titleSize);
         readingMinutes.type = 'number';
         readingMinutes.min = 1;
         readingMinutes.max = 999;

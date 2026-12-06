@@ -716,7 +716,14 @@ body:has(#noticias-root) { background:#f8fafc!important; }
 .news-toolbar-icon[data-format="italic"] { font-style:italic; }
 .news-toolbar-icon[data-format="underline"] { text-decoration:underline; }
 .news-editor-toolbar .news-title-size { border:0; padding:0 3px; }
-.news-editor-toolbar .news-title-size output { min-width:0; font-size:.69rem; }
+.news-editor-toolbar .news-title-size input {
+    box-sizing:border-box;
+    width:3.5rem;
+    height:32px;
+    padding-inline:4px;
+    text-align:center;
+    font:600 .78rem var(--news-text);
+}
 .news-toolbar-menu > summary {
     color:#fff; cursor:pointer; padding:6px; font:600 .78rem var(--news-text);
 }
