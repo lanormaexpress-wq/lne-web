@@ -456,17 +456,28 @@ const publicSeo = require('./lib/public-seo').createPublicSeo({
     getConfig: publicDataConfig
 });
 if (dublyoPool) {
-    const news = require('./lib/news/native.cjs')({ pool: dublyoPool, requireAdmin, authorizeMedia: summaryAdminRouter.authorizePage });
+    const { router:news, publicList, publicArticle } = require('./lib/news/native.cjs')({ pool: dublyoPool, requireAdmin, authorizeMedia: summaryAdminRouter.authorizePage });
+    const newsContent = require('./noticias/content');
     app.use('/api/news', news);
     app.use('/admin/api/news', news);
-    app.get(['/noticias', '/noticias/:slug([a-z0-9-]+)'], (req,res) => {
-        const html = fs.readFileSync(path.join(__dirname,'pages/noticias.html'),'utf8');
+    const newsHtml = fs.readFileSync(path.join(__dirname,'pages/noticias.html'),'utf8');
+    app.get(['/noticias', '/noticias/:slug([a-z0-9-]+)'], async (req,res) => {
         const slug = req.params.slug;
-        const preload = slug && slug !== 'preview' ? '/api/news/public/' + encodeURIComponent(slug) :
-            !slug && !req.query.q && !req.query.categoria && !req.query.category && req.query.archivo !== '1' ?
-                '/api/news/public?view=cards&size=7' : '';
+        let data, cover, html = newsHtml;
+        try {
+            if (slug && slug !== 'preview' && slug !== 'archivo') {
+                data = await publicArticle(slug);
+                cover = newsContent.media(data.document.cover?.path, true);
+            } else if (!slug && !req.query.q && !req.query.categoria && !req.query.category && req.query.archivo !== '1') {
+                data = await publicList({ view:'cards' });
+                if (data.articles.length) cover = newsContent.media(data.articles[0].document.cover?.path,true) || '/noticias/imagenes/justicia.svg';
+            }
+            if (data) html += `<script id="lne-news-data" type="application/json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
+        } catch (_) {
+            // The client handles missing stories and offers a retry for temporary API errors.
+        }
         const page = { url:req.path, title:'Noticias — La Norma Express', description:'Actualidad jurídica de La Norma Express.', status:200, index:true, standalone:true, html };
-        if (preload) res.set('Link', `<${preload}>; rel=preload; as=fetch; crossorigin=anonymous`);
+        if (cover) res.set('Link', `<${cover}>; rel=preload; as=image; fetchpriority=high`);
         res.set('Cache-Control','no-store').type('html').send(publicSeo.render(page));
     });
 }

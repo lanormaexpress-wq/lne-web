@@ -52,8 +52,11 @@
     function assetPath(value) {
         return typeof value === 'string' && /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(?:png|jpg|webp)$/.test(value) ? value : '';
     }
-    function media(path) {
-        if (assetPath(path)) return `${typeof location !== 'undefined' && location.pathname.startsWith('/admin') ? '/admin/api/news' : '/api/news'}/media/${path}`;
+    function media(path, web = false) {
+        if (assetPath(path)) {
+            const admin = typeof location !== 'undefined' && location.pathname.startsWith('/admin');
+            return `${admin ? '/admin/api/news' : '/api/news'}/media/${path}${web && !admin ? '?web=1' : ''}`;
+        }
         if (typeof path === 'string' && /^\/(?:noticias|assets)\/.*\.(?:svg|png|jpg|webp)$/i.test(path)) return path;
         return '';
     }
@@ -202,7 +205,8 @@
         img.decoding = 'async';
         img.loading = cover ? 'eager' : 'lazy';
         if (cover) img.fetchPriority = 'high';
-        img.src = media(info.path);
+        const publicArticle = typeof location !== 'undefined' && location.pathname !== '/noticias/preview';
+        img.src = media(info.path, publicArticle);
         const panorama = cover && info.coverMode !== 'full';
         applyImage(img, cover ? { ...info, fit:panorama ? 'wide' : 'natural' } : info);
         if (panorama) img.style.aspectRatio = '16 / 5';

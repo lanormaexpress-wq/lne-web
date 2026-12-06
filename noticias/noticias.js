@@ -11,6 +11,7 @@
         return;
     }
     const live = () => root.isConnected && location.pathname.replace(/\/+$/, '') === path;
+    const initialData = JSON.parse(document.getElementById('lne-news-data')?.textContent || 'null');
 
     function link(label, href, className) { const a = el('a', label, className); a.href = href; return a; }
 
@@ -24,7 +25,7 @@
         img.loading = featured ? 'eager' : 'lazy';
         img.decoding = 'async';
         if (featured) img.fetchPriority = 'high';
-        img.src = C.media(doc.cover?.path) || '/noticias/imagenes/justicia.svg';
+        img.src = C.media(doc.cover?.path, true) || '/noticias/imagenes/justicia.svg';
         return img;
     }
 
@@ -293,7 +294,7 @@
             const requested = Number(params.get('pagina') || 1);
             const page = browsing && Number.isInteger(requested) && requested > 0 ? requested - 1 : 0;
             const pageSize = browsing ? recentLimit : recentLimit + 1;
-            const result = await repository.list(page,pageSize,search,category,archive && !filtered);
+            const result = initialData || await repository.list(page,pageSize,search,category,archive && !filtered);
             if (!live()) return;
 
             root.classList.add('lne-news-front');
@@ -369,7 +370,7 @@
         } else {
             // Single article detail
             const slug = path.slice('/noticias/'.length);
-            const story = await repository.findBySlug(slug);
+            const story = initialData || await repository.findBySlug(slug);
             if (!live()) return;
 
             const doc = C.validate(story.document);

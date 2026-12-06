@@ -2,10 +2,13 @@
 const assert=require('node:assert/strict');
 const express=require('express');
 const crypto=require('node:crypto');
+const sharp=require('sharp');
 const catalog=require('../admin-permission-catalog');
 const C=require('../noticias/content');
 const rows=new Map(),publications=new Map();
 const owner=crypto.randomUUID(),writer=crypto.randomUUID(),reviewer=crypto.randomUUID();
+const imagePath = owner+'/'+crypto.randomUUID()+'.png';
+let originalImage;
 const users={owner:{id:owner,app_metadata:{role:'owner'},admin_permissions:{}},writer:{id:writer,app_metadata:{role:'editor'},admin_permissions:catalog.preset('writer')},reviewer:{id:reviewer,app_metadata:{role:'editor'},admin_permissions:catalog.preset('reviewer')}};
 const pool={connect:async()=>({...pool,release(){}}),async query(sql,args=[]){
  let result=[];
@@ -23,16 +26,23 @@ const pool={connect:async()=>({...pool,release(){}}),async query(sql,args=[]){
  }else if(sql.includes('json_agg(entry')&&sql.includes('.news_publications')) {
   const ordered = [...publications.values()].sort((a,b) => b.published_at.localeCompare(a.published_at) || b.article_id.localeCompare(a.article_id));
   result=[{total:ordered.length,articles:ordered.slice(args[3],args[3]+args[2])}];
+ }else if(sql.includes('.news_assets WHERE path=ANY')){
+  result=args[0].includes(imagePath)?[{path:imagePath}]:[];
+ }else if(sql.includes('.news_assets a WHERE path=')){
+  if (args[0] === imagePath && [...publications.values()].some(row => row.document.cover?.path === imagePath)) {
+   return {rows:[{mime:'image/png',content:args[1] ? null : originalImage}],rowCount:1};
+  }
  }else throw Error('Unhandled fixture SQL: '+sql);
  return {rows:structuredClone(result),rowCount:result.length};
 }};
 const app=express();app.use(express.json());
-app.use('/api/news',require('../lib/news/native.cjs')({pool,requireAdmin(req,res,next){const u=users[req.get('authorization')];if(!u)return res.status(401).json({error:'Sesión requerida.'});req.adminUser=u;next();}}));
+app.use('/api/news',require('../lib/news/native.cjs')({pool,requireAdmin(req,res,next){const u=users[req.get('authorization')];if(!u)return res.status(401).json({error:'Sesión requerida.'});req.adminUser=u;next();}}).router);
 const server=app.listen(0,'127.0.0.1',async()=>{
  const base='http://127.0.0.1:'+server.address().port+'/api/news';
  const call=async(path,actor,method='GET',body)=>{const r=await fetch(base+path,{method,headers:{'Content-Type':'application/json',...(actor?{Authorization:actor}:{})},...(body?{body:JSON.stringify(body)}:{})});return {status:r.status,data:await r.json()};};
  try{
   assert.equal((await call('/admin/articles')).status,401);
+  originalImage = await sharp({create:{width:1800,height:900,channels:3,background:'#152236'}}).png().toBuffer();
   const doc={version:1,title:'Noticia de prueba aislada',slug:'noticia-aislada',category:C.categories[0],summary:'Resumen',content:[],sources:[]};
   let r=await call('/admin/articles','writer','POST',{document:doc,state:'revision'});assert.equal(r.status,201);assert.equal(r.data.state,'revision');const id=r.data.id;
   assert.equal((await call('/public')).data.total,0,'Drafts must not be public');
@@ -46,7 +56,9 @@ const server=app.listen(0,'127.0.0.1',async()=>{
   const other=await call('/admin/articles','owner','POST',{document:{...doc,slug:'otra-noticia'}});
   assert.equal((await call('/admin/articles/'+other.data.id,'writer','PATCH',{document:doc,revision:1})).status,403,'Writer cannot modify another author');
   assert.equal((await call('/admin/articles/'+id,'writer','DELETE')).status,403);
-  const direct=await call('/admin/articles','owner','POST',{document:{...doc,slug:'publicacion-directa',reading_minutes:5},state:'publicado'});
+  const mediaUrl = base+'/media/'+imagePath+'?web=1';
+  assert.equal((await fetch(mediaUrl)).status,401);
+  const direct=await call('/admin/articles','owner','POST',{document:{...doc,slug:'publicacion-directa',reading_minutes:5,cover:{path:imagePath}},state:'publicado'});
   assert.equal(direct.status,201);assert.equal(direct.data.revision,1);assert.equal(direct.data.state,'publicado');
   assert.equal((await call('/admin/articles','owner','POST',{document:{...doc,slug:'sin-categoria',category:''},state:'publicado'})).status,400);
   const front = (await call('/public?view=cards&size=7')).data;
@@ -57,6 +69,16 @@ const server=app.listen(0,'127.0.0.1',async()=>{
   const archive = (await call('/public?view=cards&size=1&skipFeatured=1')).data;
   assert.equal(archive.total,1);
   assert.equal(archive.articles[0].document.slug,'noticia-aislada');
+  for (let attempt=0; attempt<2; attempt++) {
+   const image = await fetch(mediaUrl);
+   assert.equal(image.headers.get('content-type'),'image/webp');
+   assert.match(image.headers.get('cache-control'),/private, max-age=60/);
+   const bytes = Buffer.from(await image.arrayBuffer());
+   assert.ok(bytes.length < originalImage.length);
+   assert.equal((await sharp(bytes).metadata()).width,1600);
+  }
+  publications.delete(direct.data.id);
+  assert.equal((await fetch(mediaUrl)).status,401);
   console.log('PASS Noticias: envío directo a revisión, publicación y edición en una operación, permisos y versión única.');
  }catch(e){console.error(e);process.exitCode=1;}finally{server.close();}
 });
