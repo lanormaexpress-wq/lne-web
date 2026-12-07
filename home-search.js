@@ -1,5 +1,10 @@
 (function () {
-    const MAX_RESULTS = 6;
+    const MAX_RESULTS_PER_SECTION = 3;
+    const RESULT_SECTIONS = [
+        { id: 'legislation', label: 'Legislación', groups: ['legislation'] },
+        { id: 'formation', label: 'Formación Jurídica', groups: ['formation', 'materials'] },
+        { id: 'news', label: 'Noticias', groups: ['news'] }
+    ];
     const SEARCH_DEBOUNCE_MS = 140;
     const STATIC_PLACEHOLDER = 'Busca una norma';
     const PLACEHOLDER_TERMS = [
@@ -119,10 +124,14 @@
             const context = normalize(formatResult(entry));
             return words.every(word => context.includes(word)) ? 4 : 5;
         };
-        return entries.map(entry => ({ entry, rank: score(entry) }))
-            .sort((a, b) => a.rank - b.rank)
-            .slice(0, MAX_RESULTS)
-            .map(result => result.entry);
+        const ranked = entries.map(entry => ({ entry, rank: score(entry) }))
+            .sort((a, b) => a.rank - b.rank);
+        return RESULT_SECTIONS.map(section => ({
+            ...section,
+            results: ranked.filter(({ entry }) => section.groups.includes(entry.g))
+                .slice(0, MAX_RESULTS_PER_SECTION)
+                .map(({ entry }) => entry)
+        })).filter(section => section.results.length);
     }
 
     function cancelSearch() {
@@ -195,8 +204,8 @@
         window.LNERouter.navigate(destination);
     }
 
-    function renderSuggestions(results, partial, full) {
-        visibleResults = results;
+    function renderSuggestions(sections, partial, full) {
+        visibleResults = sections.flatMap(section => section.results);
         activeResultIndex = -1;
         suggestionsBox.replaceChildren();
         if (!visibleResults.length) {
@@ -209,21 +218,36 @@
         list.setAttribute('role', 'listbox');
         list.setAttribute('aria-label', 'Resultados de búsqueda');
         suggestionsBox.append(list);
-        results.forEach((item, index) => {
-            const row = document.createElement('button');
-            row.type = 'button';
-            row.id = `buscador-opcion-${index}`;
-            row.className = 'sugerencia-item';
-            row.setAttribute('role', 'option');
-            row.setAttribute('aria-selected', 'false');
-            row.title = formatResult(item);
-            const title = document.createElement('span');
-            title.className = 'site-search-title';
-            title.textContent = row.title;
-            row.append(title);
-            row.addEventListener('mouseenter', () => updateActiveResult(index), { signal });
-            row.addEventListener('click', () => openResult(item), { signal });
-            list.append(row);
+        let index = 0;
+        sections.forEach(section => {
+            const group = document.createElement('div');
+            group.className = 'sugerencia-grupo';
+            group.setAttribute('role', 'group');
+            const heading = document.createElement('p');
+            heading.id = `buscador-seccion-${section.id}`;
+            heading.className = 'sugerencia-grupo-titulo';
+            heading.textContent = section.label;
+            group.setAttribute('aria-labelledby', heading.id);
+            group.append(heading);
+
+            section.results.forEach(item => {
+                const rowIndex = index++;
+                const row = document.createElement('button');
+                row.type = 'button';
+                row.id = `buscador-opcion-${rowIndex}`;
+                row.className = 'sugerencia-item';
+                row.setAttribute('role', 'option');
+                row.setAttribute('aria-selected', 'false');
+                row.title = formatResult(item);
+                const title = document.createElement('span');
+                title.className = 'site-search-title';
+                title.textContent = row.title;
+                row.append(title);
+                row.addEventListener('mouseenter', () => updateActiveResult(rowIndex), { signal });
+                row.addEventListener('click', () => openResult(item), { signal });
+                group.append(row);
+            });
+            list.append(group);
         });
 
         if (!full && !partial) {
@@ -257,13 +281,13 @@
         try {
             const { entries, partial } = await findResults(query, full);
             if (signal.aborted || requestId !== searchRequestId) return;
-            const results = rankResults(entries, query);
-            const first = results[0];
+            const sections = rankResults(entries, query);
+            const first = sections[0]?.results[0];
             if (!first && !full && !partial) {
                 return refreshSuggestions(visitFirst, true);
             }
             if (visitFirst && first) openResult(first);
-            else renderSuggestions(results, partial, full);
+            else renderSuggestions(sections, partial, full);
         } catch (error) {
             if (error.name !== 'AbortError' && requestId === searchRequestId) showSearchStatus('No se pudo buscar. Intenta de nuevo.');
         } finally { clearTimeout(loading); }
