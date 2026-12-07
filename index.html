@@ -80,7 +80,7 @@
 
     <!-- Botón Flotante Circular -->
     <label for="legal-chat-toggle" class="legal-chat-btn" title="Abrir Asistente IA">
-        <img src="/assets/imagenes/lne-chat.webp" alt="Logo" class="chat-icon-main chat-logo-img">
+        <img src="/assets/imagenes/lne-chat.webp?v=2" alt="Logo" class="chat-icon-main chat-logo-img">
         <i class="fa-solid fa-xmark chat-icon-close"></i>
     </label>
 
@@ -90,7 +90,7 @@
         <div class="legal-chat-header">
             <div class="legal-chat-header-info">
                 <div class="legal-chat-avatar">
-                    <img src="/assets/imagenes/lne-chat.webp" alt="Logo" class="chat-header-logo-img">
+                    <img src="/assets/imagenes/lne-chat.webp?v=2" alt="Logo" class="chat-header-logo-img">
                 </div>
                 <div>
                     <h3>Asistente IA - La Norma Express</h3>
@@ -141,7 +141,7 @@
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('/sw.js?v=27')
+                navigator.serviceWorker.register('/sw.js?v=28')
                     .then(registration => {
                         console.log('Service Worker registrado con éxito:', registration.scope);
                     })
