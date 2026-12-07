@@ -933,12 +933,12 @@
 
 /* Evitar desbordamiento en shell padre */
 @media (max-width: 420px) {
-    body:has(.lne-news) > header {
+    body:has(.lne-news) > header:not(.home-header) {
         height: auto;
         min-height: 80px;
         padding: 8px 12px;
     }
-    body:has(.lne-news) > header > div:first-child {
+    body:has(.lne-news) > header:not(.home-header) > div:first-child {
         flex-wrap: wrap;
         justify-content: center;
         gap: 8px;

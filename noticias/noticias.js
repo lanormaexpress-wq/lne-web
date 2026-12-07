@@ -224,8 +224,7 @@
         const copy = el('div', '', 'dossier-feature-copy');
         const title = el('h1', doc.title);
         title.style.setProperty('--feature-title-step',doc.title_size || 0);
-        copy.append(title);
-        media.append(meta);
+        copy.append(meta, title);
         if (doc.summary) {
             copy.append(el('p', coverExcerpt(doc.summary, C.coverSummaryLimit), 'dossier-feature-summary'));
         }

@@ -31,7 +31,10 @@
     document.body.classList.toggle('library-page', !app.querySelector('.home-hero'));
     const section = location.pathname.split('/')[1];
     header.querySelector('.mobile-current-section').textContent =
-      section === 'legislacion' ? 'Legislación' : section === 'formacion' ? 'Formación Jurídica' : '';
+      section === 'legislacion' ? 'Legislación' : section === 'formacion' ? 'Formación Jurídica' : section === 'noticias' ? 'Noticias' : '';
+    const newsLink = header.querySelector('.header-news');
+    if (section === 'noticias') newsLink?.setAttribute('aria-current', 'page');
+    else newsLink?.removeAttribute('aria-current');
     for (const trigger of header.querySelectorAll('.nav-trigger')) {
       if (trigger.getAttribute('aria-controls') === section + '-menu') trigger.setAttribute('aria-current', 'true');
       else trigger.removeAttribute('aria-current');

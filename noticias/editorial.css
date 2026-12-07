@@ -112,13 +112,13 @@
  .news-image-controls .news-field textarea { min-height:66px; }
  .news-image-controls .news-field input,.news-image-controls .news-field select,.news-image-button-bar button { min-height:40px; font-size:13px; }
  .lne-news .lne-news-share-btn,.lne-news .lne-news-search-submit { min-height:44px; }
- body:has(#noticias-root) > header { display:grid!important; grid-template-columns:minmax(80px,1.15fr) auto auto auto; gap:4px; padding:10px!important; height:auto!important; }
- body:has(#noticias-root) > header > div:first-child { display:contents!important; }
- body:has(#noticias-root) > header .header-logo { max-width:105px; max-height:40px!important; }
- body:has(#noticias-root) > header .dropdown { margin:0!important; width:auto!important; min-width:0; }
- body:has(#noticias-root) > header .dropbtn { min-width:0; width:auto; padding:5px!important; font-size:11px!important; }
- body:has(#noticias-root) > header > a { padding:5px!important; font-size:11px; }
- body:has(#noticias-root) > header .header-right-stack { display:none; }
+ body:has(#noticias-root) > header:not(.home-header) { display:grid!important; grid-template-columns:minmax(80px,1.15fr) auto auto auto; gap:4px; padding:10px!important; height:auto!important; }
+ body:has(#noticias-root) > header:not(.home-header) > div:first-child { display:contents!important; }
+ body:has(#noticias-root) > header:not(.home-header) .header-logo { max-width:105px; max-height:40px!important; }
+ body:has(#noticias-root) > header:not(.home-header) .dropdown { margin:0!important; width:auto!important; min-width:0; }
+ body:has(#noticias-root) > header:not(.home-header) .dropbtn { min-width:0; width:auto; padding:5px!important; font-size:11px!important; }
+ body:has(#noticias-root) > header:not(.home-header) > a { padding:5px!important; font-size:11px; }
+ body:has(#noticias-root) > header:not(.home-header) .header-right-stack { display:none; }
 }
 
 /* Fuentes variables servidas desde el mismo origen. Licencias OFL en noticias/fuentes. */
@@ -137,11 +137,11 @@
   color:var(--news-ink);
   font-family:var(--news-text);
 }
-body:has(#noticias-root) > header { background:#fff; box-shadow:none; border-bottom:1px solid #e2e8f0; }
+body:has(#noticias-root) > header:not(.home-header) { background:#fff; box-shadow:none; border-bottom:1px solid #e2e8f0; }
 @media (min-width:993px) {
-    body:has(#noticias-root) > header:has(> a[href="/noticias"]) { justify-content:flex-start; }
-    body:has(#noticias-root) > header > a[href="/noticias"] { margin-inline-start:30px; }
-    body:has(#noticias-root) > header:has(> a[href="/noticias"]) > .header-right-stack { margin-inline-start:auto; }
+    body:has(#noticias-root) > header:not(.home-header):has(> a[href="/noticias"]) { justify-content:flex-start; }
+    body:has(#noticias-root) > header:not(.home-header) > a[href="/noticias"] { margin-inline-start:30px; }
+    body:has(#noticias-root) > header:not(.home-header):has(> a[href="/noticias"]) > .header-right-stack { margin-inline-start:auto; }
 }
 .lne-news { background:var(--news-paper); }
 .lne-news-front { margin-top:0; }
@@ -250,11 +250,11 @@ body:has(#noticias-root) > header { background:#fff; box-shadow:none; border-bot
   .lne-news .lne-news-article-heading { padding:17px 14px; margin-bottom:20px; }
   .lne-news .lne-news-article-heading h1 { font-size:clamp(1.85rem,8.5vw,2.5rem); }
   .lne-news .lne-news-detail-cover,.lne-news .news-inline-image-small { width:100%; }
-  body:has(#noticias-root) > .legal-chat-btn { position:relative; inset:auto; align-self:flex-end; margin:8px 14px 14px; animation:none; }
-  body:has(#noticias-root) > footer { order:1; }
+  body:not(.home-page):has(#noticias-root) > .legal-chat-btn { position:relative; inset:auto; align-self:flex-end; margin:8px 14px 14px; animation:none; }
+  body:not(.home-page):has(#noticias-root) > footer { order:1; }
 }
 /* Dossier público y superficie de composición compartida con la vista previa. */
-body:has(#noticias-root) { background:#f8fafc!important; }
+body:not(.home-page):has(#noticias-root) { background:#f8fafc; }
 .lne-news { --news-paper:#f8fafc; background:var(--news-paper); }
 .lne-news .lne-news-nav-search input { background:#fff; border:1px solid #e2e8f0; border-radius:5px; }
 .lne-news .lne-news-nav-search button { border-radius:5px; }
