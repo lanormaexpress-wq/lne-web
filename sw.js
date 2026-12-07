@@ -1,10 +1,10 @@
-const CACHE_NAME = 'lne-cache-v31';
+const CACHE_NAME = 'lne-cache-v32';
 
 // Archivos clave para precargar durante la instalación
 const PRECACHE_ASSETS = [
     '/index.html',
-    '/public-design.css?v=3',
-    '/public-orbit.js?v=1',
+    '/public-design.css?v=4',
+    '/public-orbit.js?v=2',
     '/public-navigation.js?v=4',
     '/style.css?v=3.9',
     '/asistente.js?v=2.3',
@@ -14,14 +14,14 @@ const PRECACHE_ASSETS = [
     '/legal-introduction-renderer.js?v=4',
     '/legal-introduction.css?v=6',
     '/legislacion.js?v=9',
-    '/legislacion-explorer.js?v=2',
+    '/legislacion-explorer.js?v=3',
     '/formacion-ui.js?v=20261206',
     '/dynamic-legislation.js?v=3',
     '/seo.js?v=2',
-    '/router.js?v=15',
-    '/home-search.js?v=5',
+    '/router.js?v=16',
+    '/home-search.js?v=6',
     '/manifest.json',
-    '/pages/home.html?v=4',
+    '/pages/home.html?v=5',
     '/pages/codigo.html',
     '/pages/formacion.html',
     '/pages/curso.html',

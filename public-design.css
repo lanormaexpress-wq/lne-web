@@ -105,39 +105,6 @@
 .home-page h1 { color: #122d3d; font-size: clamp(3.5rem, 6.7vw, 6.75rem); line-height: .94; font-weight: 400; letter-spacing: -.065em; }
 .home-intro p { max-width: 38ch; margin: 21px 0 0; color: #3c5260; font-size: 1rem; line-height: 1.5; }
 .home-intro .home-kicker { margin: 0 0 18px; color: #294657; font-size: .78rem; letter-spacing: .2em; text-transform: uppercase; }
-.home-all-laws {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 1px;
-  border-bottom: 1px solid #9d795b82;
-  color: #643f2f;
-  font-weight: 600;
-}
-
-.home-scroll {
-  position: absolute;
-  z-index: 1;
-  inset: auto clamp(24px,5vw,78px) 10px;
-  min-height: 54px;
-  display: flex;
-  align-items: center;
-  gap: 17px;
-  border-top: 1px solid #8299a579;
-  color: #294353;
-  font-size: .94rem;
-  font-weight: 600;
-}
-.home-scroll span {
-  width: 7px;
-  height: 7px;
-  border: solid #806144;
-  border-width: 0 1.5px 1.5px 0;
-  rotate: 45deg;
-  translate: 0 -2px;
-}
-.home-scroll:hover { color: #17364a; text-decoration: underline; text-underline-offset: 4px; }
 .orbital-stage { --orbit-period: 148s; position: relative; justify-self: center; width: min(100%, 700px); aspect-ratio: 680 / 600; isolation: isolate; touch-action: pan-y; }
 .orbital-stage::before {
   content: "";
@@ -233,25 +200,6 @@
   translate: -50% -50%;
 }
 .orbital-mote .orb-glass { box-shadow: 0 2px 7px #476a7a30, inset 0 0 3px #91b9cb6e; }
-.home-legislation { scroll-margin-top: 110px; background: linear-gradient(180deg,#f9f6ee,#e7edf0); }
-.home-laws-inner { max-width: 1450px; margin: auto; padding: clamp(43px,7vw,92px) clamp(24px,5vw,78px); }
-.home-page .home-legislation h2 { font-size: clamp(2.1rem,4vw,4rem); letter-spacing: -.045em; }
-.home-laws-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: clamp(10px,2vw,24px); margin: 25px 0 12px; }
-.law-card {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 103px;
-  padding: 14px clamp(12px,2vw,24px);
-  border: 1px solid #b3bec2;
-  border-radius: 17px;
-  background: #fffdf8c9;
-  transition: background .2s, border-color .2s;
-}
-.law-card:hover { border-color: #7e99ac; background: #fffefa; }
-.law-card svg { width: 35px; height: 35px; color: #3b617c; flex: none; }
-.law-card strong { display: block; font: 400 clamp(1.2rem,2.1vw,1.8rem) Georgia, serif; }
-.law-card small { display: block; margin-top: 6px; color: #455f6e; }
 @media (max-width: 720px) {
   #buscador-principal { font-size: 1rem; }
   .home-search-results {
@@ -259,13 +207,10 @@
     width: min(330px, calc(100vw - 70px));
     min-width: 0;
   }
-  .home-legislation { scroll-margin-top: 74px; }
   .home-hero-inner { grid-template-columns: 1fr; align-content: center; gap: 0; padding-top: 78px; padding-bottom: 70px; }
   .home-page h1 { font-size: clamp(3.1rem, 14vw, 5rem); }
   .home-intro p { margin: 16px 0 3px; font-size: .875rem; }
   .orbital-stage { max-width: 410px; width: 100%; margin-top: 2px; }
-  .home-laws-grid { grid-template-columns: 1fr; }
-  .law-card { min-height: 74px; }
 }
 
 .home-icons .engraved-accent { stroke: #8e684b; }
@@ -626,7 +571,6 @@ body.home-page #app-content:not(:has(.home-hero)) {
 .home-header.library-open:not(:hover):not(:focus-within) .home-header-inner { filter: brightness(.87); }
 .home-header .nav-trigger { border: 0; font: inherit; background: transparent; }
 .home-header .home-nav .nav-trigger:is(:hover, [aria-expanded="true"]) { color: #233b4a; }
-.home-header a, .home-legislation a { text-decoration: none; }
 .home-header svg, .orbital-stage svg { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
 .home-header #home-search { margin: 0; width: 100%; max-width: none; padding: 0; }
 .home-header #home-search input { margin: 0; box-shadow: none; border: 0; }
@@ -635,7 +579,6 @@ body.home-page #app-content:not(:has(.home-hero)) {
 .home-search-results .sugerencia-item:hover { background: #ebf1f4; }
 .home-header [hidden] { display: none; }
 .home-intro h1 { margin: 0; font-family: Georgia, serif; text-wrap: initial; }
-.home-legislation a.home-all-laws { color: var(--public-wine); }
 .site-footer { padding: 12px 16px; text-align: center; color: #f5f1eb; background: #252f2d; font-size: .875rem; }
 .home-page .intro-titulo, .home-page .formacion-course-heading h1, .home-page .formacion-area-modal-header h2,
 .home-page .legislation-explorer-header h2 { color: #153647; font-family: Georgia, serif; font-weight: 400; }
@@ -701,7 +644,6 @@ body.home-page #app-content:not(:has(.home-hero)) {
 }
 .home-header .home-social a { color: #233b4a; }
 .home-header .home-social a:hover { background: #f9faf7af; }
-.home-scroll { text-decoration: none; }
 .home-page .curso-modal-close { min-width: 44px; min-height: 44px; line-height: 1; }
 .home-page .curso-modal-close .fa-solid { display: none; }
 .home-page .curso-modal-close::before { content: '×'; }
@@ -825,4 +767,58 @@ body.home-page #app-content:not(:has(.home-hero)) {
 }
 @media (max-width: 768px) {
   .home-page .intro-container img { width: min(100%, 166px); height: 215px; }
+}
+
+/* La portada ocupa el primer plano y el pie queda en las páginas interiores. */
+#app-content:has(.home-hero) ~ .site-footer { display: none; }
+
+/* El fondo del explorador cubre la pantalla y la lista desplaza dentro del diálogo. */
+.home-page .legislation-explorer-overlay {
+  inset: 0;
+  z-index: 10020;
+  padding: calc(var(--lne-header-offset) + 12px) clamp(12px, 4vw, 42px) 18px;
+}
+.home-page .legislation-explorer-dialog { flex: 0 1 1240px; min-width: 0; }
+.home-page .legislation-explorer-header,
+.home-page .legislation-explorer-controls { flex: 0 0 auto; }
+.home-page .legislation-explorer-results { overscroll-behavior: contain; }
+.home-page .legislation-explorer-search:focus { box-shadow: 0 0 0 2px var(--public-wine-border); }
+.home-page .legislation-explorer-close { display: grid; flex: 0 0 44px; place-items: center; }
+.legislation-explorer-close svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; }
+@media (min-width: 993px) {
+  .home-page .legislation-norma-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* Directorio de áreas de Formación Jurídica */
+.home-page .formacion-page { padding: clamp(18px, 3vw, 42px) clamp(16px, 4vw, 44px) 58px; }
+.home-page .formacion-directory {
+  padding: clamp(16px, 3.5vw, 38px);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.home-page .formacion-heading { margin-bottom: clamp(20px, 3vw, 32px); }
+.home-page .formacion-heading h1 {
+  color: #163243;
+  font: 400 clamp(2.15rem, 6vw, 4.7rem)/1.04 Georgia, serif;
+  letter-spacing: -.04em;
+}
+.home-page .formacion-heading p { color: #3c5260; font-size: 1rem; }
+.home-page .formacion-area-grid { gap: clamp(10px, 1.5vw, 16px); }
+.home-page .formacion-area-card {
+  grid-template-columns: 42px minmax(0, 1fr);
+  gap: 4px 13px;
+  min-height: 0;
+  padding: clamp(12px, 1.6vw, 17px);
+  background: #fffaf7;
+  border: 1px solid var(--public-wine-border);
+  border-radius: 12px;
+}
+.home-page .formacion-area-card:is(:hover, :focus-visible) { background: var(--public-wine-hover); border-color: var(--public-wine); box-shadow: none; transform: none; }
+.home-page .formacion-area-icon { width: 42px; height: 42px; border-radius: 9px; background: var(--public-wine-paper); color: var(--public-wine); box-shadow: none; }
+.home-page .formacion-area-icon svg { width: 28px; height: 28px; }
+.home-page .formacion-area-name { font-size: 1rem; color: #203d4c; }
+.home-page .formacion-area-summary { font-size: .875rem; color: #415968; }
+@media (max-width: 620px) {
+  .home-page .formacion-directory { padding-inline: 0; }
 }

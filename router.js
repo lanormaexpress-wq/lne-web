@@ -197,7 +197,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         window.LNEActiveFormationArea = route.area || null;
 
         const pageUrl = route.pageName === 'home'
-            ? '/pages/home.html?v=4'
+            ? '/pages/home.html?v=5'
             : `/pages/${route.pageName}.html`;
         const appContent = document.getElementById('app-content');
 

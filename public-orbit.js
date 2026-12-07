@@ -11,17 +11,19 @@
     const satelliteLayer = stage.querySelector('.orbital-satellites');
     const moteLayer = stage.querySelector('.orbital-motes');
     const shortcuts = [
-      ['columns', 'Legislación', '/legislacion', -2.34, .165, .92],
-      ['study', 'Formación Jurídica', '/formacion', -1.43, .132, 1.02, 'Formación'],
-      ['news', 'Noticias', `/noticias`, -.72, .125, .91],
-      ['gavel', 'Jurisprudencia', 'https://www.pj.gob.pe/wps/wcm/connect/cij-juris/s_jurisprudencia_sistematizada', .86, .119, .9],
-      ['book', 'Códigos y leyes', '#legislacion', 1.68, .152, 1, 'Códigos'],
-      ['shield', 'Constitución', '/legislacion/constitucion', 2.49, .126, 1.04]
+      ['columns', 'Legislación', '/legislacion'],
+      ['study', 'Formación Jurídica', '/formacion', 'Formación'],
+      ['news', 'Noticias', '/noticias'],
+      ['gavel', 'Penal', '/legislacion/codigo-penal'],
+      ['doc', 'Administrativo', '/legislacion/ley-27444'],
+      ['receipt', 'Tributario', '/legislacion/codigo-tributario'],
+      ['book', 'Civil', '/legislacion/codigo-civil'],
+      ['shield', 'Constitución', '/legislacion/constitucion']
     ];
 
-    function place(slot, angle, size, orbit, phase) {
+    function place(slot, angle, size, orbit, phase, verticalRadius = 37.6) {
       slot.style.left = (50 + Math.cos(angle) * 35.4 * orbit) + '%';
-      slot.style.top = (50 + Math.sin(angle) * 37.6 * orbit) + '%';
+      slot.style.top = (50 + Math.sin(angle) * verticalRadius * orbit) + '%';
       slot.style.setProperty('--orb-size', size * 100 + '%');
       slot.style.setProperty('--pulse-delay', -phase * .72 + 's');
       slot.style.setProperty('--glint-period', 8 + phase % 6 + 's');
@@ -37,17 +39,17 @@
       return glass;
     }
 
-    for (const [icon, label, href, angle, size, orbit, shortLabel = label] of shortcuts) {
+    for (const [index, [icon, label, href, shortLabel = label]] of shortcuts.entries()) {
+      const angle = -Math.PI * .75 + index * 2 * Math.PI / shortcuts.length;
       const slot = document.createElement('a');
       slot.className = 'orbital-node';
       slot.href = href;
       slot.setAttribute('aria-label', label);
-      if (slot.origin !== location.origin) {
-        slot.target = '_blank';
-        slot.rel = 'noopener';
+      if (href === '/legislacion') {
+        slot.dataset.openLegislationExplorer = '';
+        slot.setAttribute('aria-haspopup', 'dialog');
       }
-      if (href === '/legislacion') slot.dataset.openLegislationExplorer = '';
-      place(slot, angle, size, orbit, angle + 3);
+      place(slot, angle, .132, 1, index * .75, 35.4 * 680 / 600);
       const glass = addGlass(slot);
       const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       svg.setAttribute('viewBox', '0 0 24 24');

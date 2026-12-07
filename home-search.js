@@ -104,32 +104,6 @@
         placeholderTimer = window.setTimeout(animatePlaceholder, 1300);
     }
 
-    function renderHomeCards() {
-        const legislationCards = document.getElementById('legislacion-home-cards');
-        if (!legislationCards) return;
-        if (legislationCards.children.length) return;
-        const symbols = ['columns', 'book', 'gavel'];
-        window.LNENormas.all.filter(norma => norma.homeCard).forEach((norma, index) => {
-            const card = document.createElement('a');
-            card.href = norma.url;
-            card.className = 'law-card';
-            const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
-            svg.setAttribute('viewBox','0 0 24 24');
-            svg.setAttribute('aria-hidden','true');
-            const icon = document.createElementNS(svg.namespaceURI,'use');
-            icon.setAttribute('href','#inicio-' + (symbols[index] || 'book'));
-            svg.append(icon);
-            const text = document.createElement('span');
-            const title = document.createElement('strong');
-            const description = document.createElement('small');
-            title.textContent = norma.homeCard.title;
-            description.textContent = norma.homeCard.description;
-            text.append(title, description);
-            card.append(svg, text);
-            legislationCards.appendChild(card);
-        });
-    }
-
     function loadIndex() {
         if (!indexPromise) {
             indexPromise = fetch('/api/public/legislation/search-index', { signal, cache: 'no-store' })
@@ -316,8 +290,6 @@
         if (firstResult) openResult(firstResult);
     }
 
-    window.LNEHomeCards = renderHomeCards;
-    renderHomeCards();
     input.setAttribute('role', 'combobox');
     input.setAttribute('aria-autocomplete', 'list');
     input.setAttribute('aria-controls', 'buscador-sugerencias');

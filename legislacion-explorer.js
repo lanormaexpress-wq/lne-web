@@ -8,6 +8,7 @@
 
     const STATIC_PLACEHOLDER = 'Buscar norma...';
     let overlay;
+    let restoreFocus;
     let input;
     let results;
     let emptyState;
@@ -137,16 +138,18 @@
             : 'Las demás normas disponibles aparecerán aquí automáticamente.';
     }
 
-    function open() {
+    function open(trigger) {
         if (!overlay) return;
 
         if (!overlay.hidden) return;
+        restoreFocus = trigger;
         document.dispatchEvent(new Event('lne:navigate'));
         previousBodyOverflow = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
         overlay.hidden = false;
         document.dispatchEvent(new Event('lne:overlay'));
         renderResults();
+        overlay.querySelector('.legislation-explorer-close').focus({ preventScroll: true });
         restartPlaceholderAnimation();
     }
 
@@ -157,10 +160,14 @@
         overlay.hidden = true;
         document.body.style.overflow = previousBodyOverflow;
         document.dispatchEvent(new Event('lne:overlay'));
+        const fallback = restoreFocus?.closest('[data-nav-group]')?.querySelector('.nav-trigger');
+        const target = restoreFocus?.getClientRects().length ? restoreFocus : fallback;
+        (target?.getClientRects().length ? target : document.querySelector('[data-header-menu]'))?.focus({ preventScroll: true });
+        restoreFocus = null;
     }
 
     function buildExplorer() {
-        overlay = document.createElement('section');
+        overlay = document.createElement('div');
         overlay.id = 'legislation-explorer';
         overlay.className = 'legislation-explorer-overlay';
         overlay.hidden = true;
@@ -184,7 +191,7 @@
         closeButton.type = 'button';
         closeButton.className = 'legislation-explorer-close';
         closeButton.setAttribute('aria-label', 'Cerrar explorador de legislación');
-        closeButton.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
+        closeButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>';
         closeButton.addEventListener('click', close);
 
         titleGroup.append(title, subtitle);
@@ -231,14 +238,26 @@
         });
 
         document.addEventListener('click', event => {
-            if (event.target.closest('[data-open-legislation-explorer]')) {
-                event.preventDefault();
-                open();
-            }
+            const trigger = event.target.closest('[data-open-legislation-explorer]');
+            if (!trigger) return;
+            event.preventDefault();
+            open(trigger);
         });
 
         document.addEventListener('keydown', event => {
-            if (event.key === 'Escape') close();
+            if (overlay.hidden) return;
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                close();
+                return;
+            }
+            if (event.key !== 'Tab') return;
+            const controls = overlay.querySelectorAll('button, input, a[href]');
+            const first = controls[0], last = controls[controls.length - 1];
+            if (!overlay.contains(document.activeElement) || document.activeElement === (event.shiftKey ? first : last)) {
+                event.preventDefault();
+                (event.shiftKey ? last : first).focus();
+            }
         });
     }
 
