@@ -822,3 +822,33 @@ body.home-page #app-content:not(:has(.home-hero)) {
 @media (max-width: 620px) {
   .home-page .formacion-directory { padding-inline: 0; }
 }
+
+/* Coincidencias del buscador general */
+.home-header .home-search-results { max-height: min(62dvh, 530px); overscroll-behavior: contain; }
+.home-header .home-search-results .sugerencia-grupo { padding: 5px 7px; }
+.home-header .home-search-results .sugerencia-grupo-titulo {
+  padding: 7px 9px 4px;
+  margin: 0;
+  color: var(--public-wine);
+  background: transparent;
+  font-size: .76rem;
+  font-weight: 700;
+}
+.home-header .home-search-results .sugerencia-item {
+  display: grid;
+  gap: 3px;
+  padding: 9px;
+  border: 0;
+  border-radius: 8px;
+  text-align: start;
+  color: #203d4c;
+  background: transparent;
+  line-height: 1.35;
+}
+.home-header .home-search-results .sugerencia-item:is(:hover, .is-active, :focus-visible) { background: #e8eff0; }
+.home-header .home-search-results .site-search-title { overflow-wrap: anywhere; }
+.home-header .home-search-results .site-search-status { color: #415968; font-size: .85rem; }
+.home-page .contenido-ley .articulo-contenedor-bloque {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 120px;
+}

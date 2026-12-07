@@ -28,7 +28,7 @@
                     Tacna), un audaz proyecto de integración supranacional que unió brevemente a ambos países,
                     completando el complejo panorama constitucional peruano.`,
             image: {
-                src: 'assets/imagenes/portada-consti.png',
+                src: 'assets/imagenes/portada-consti.webp',
                 alt: 'Portada Constitución',
                 className: 'intro-portada-consti'
             },
@@ -71,7 +71,7 @@
                     ordenamiento jurídico peruano y como punto de referencia para comprender cómo
                     el Derecho regula la convivencia entre particulares.`,
             image: {
-                src: 'assets/imagenes/portada-civil.png',
+                src: 'assets/imagenes/portada-civil.webp',
                 alt: 'Portada Código Civil',
                 className: 'intro-portada-civil'
             },
@@ -116,7 +116,7 @@
                     expresión del poder punitivo del Estado y de los límites que este debe respetar
                     en una sociedad democrática.`,
             image: {
-                src: 'assets/imagenes/portada-penal.png',
+                src: 'assets/imagenes/portada-penal.webp',
                 alt: 'Portada Código Penal',
                 className: 'intro-portada'
             },
@@ -145,7 +145,7 @@
             dataVariables: ['CodigoLegal'],
             introduction: 'El Código Procesal Civil peruano, aprobado mediante Decreto Legislativo N.° 768 en 1992 y vigente desde el 28 de julio de 1993, constituye la principal norma que regula el desarrollo de los procesos judiciales en materia civil en el Perú. Este cuerpo normativo establece las reglas que deben seguir los jueces, las partes y los demás sujetos procesales para resolver conflictos de intereses o eliminar incertidumbres con relevancia jurídica. Regula aspectos esenciales como la competencia, la representación procesal, los actos procesales, la demanda, la contestación, los medios probatorios, las medidas cautelares, los recursos impugnatorios y la ejecución de las decisiones judiciales. Asimismo, incorpora principios fundamentales como el derecho a la tutela jurisdiccional efectiva, el debido proceso, la igualdad de las partes, la inmediación, la concentración y la economía procesal. Su importancia radica en garantizar que las controversias civiles sean resueltas mediante procedimientos ordenados y respetuosos de los derechos de las partes, proporcionando los mecanismos necesarios para hacer efectiva la protección de los derechos reconocidos por el ordenamiento jurídico peruano.',
             image: {
-                src: 'assets/imagenes/Procesal Civil.png',
+                src: 'assets/imagenes/Procesal Civil.webp',
                 alt: 'Portada del Código Procesal Civil',
                 className: 'intro-portada'
             }
@@ -166,7 +166,7 @@
             dataVariables: ['CodigoProcesalPenal'],
             introduction: 'El Código Procesal Penal peruano, aprobado mediante Decreto Legislativo N.° 957 en el año 2004, constituye la principal norma que regula el desarrollo del proceso penal en el Perú. Su aplicación fue implementándose progresivamente en el territorio nacional con la finalidad de establecer un sistema procesal de carácter acusatorio, oral y garantista. Este cuerpo normativo regula las actuaciones que deben seguir el Ministerio Público, el Poder Judicial, la Policía Nacional, la defensa y los demás sujetos que intervienen en un proceso penal, desde las primeras diligencias de investigación hasta la etapa de juzgamiento y ejecución. Asimismo, establece los derechos y garantías del imputado, de la víctima y de las demás partes procesales, incorporando principios como la presunción de inocencia, el derecho de defensa, la contradicción, la oralidad, la inmediación y el debido proceso. Su importancia radica en establecer un procedimiento destinado a investigar los hechos delictivos, determinar responsabilidades y garantizar que la actuación del Estado se desarrolle respetando los derechos fundamentales y las reglas propias de un proceso penal justo.',
             image: {
-                src: 'assets/imagenes/Procesal Penal.png',
+                src: 'assets/imagenes/Procesal Penal.webp',
                 alt: 'Portada del Código Procesal Penal',
                 className: 'intro-portada'
             }
@@ -188,7 +188,7 @@
             dataVariables: ['CodigoProcesalConstitucional'],
             introduction: 'El Nuevo Código Procesal Constitucional peruano, aprobado mediante Ley N.° 31307, fue publicado en 2021 y entró en vigencia el 24 de julio de ese mismo año, reemplazando al Código Procesal Constitucional regulado por la Ley N.° 28237. Este cuerpo normativo regula los procesos constitucionales destinados a proteger los derechos fundamentales y asegurar la supremacía de la Constitución, comprendiendo el hábeas corpus, amparo, hábeas data, cumplimiento, inconstitucionalidad, acción popular y los conflictos de competencia. Su importancia radica en establecer las reglas que deben seguir los jueces, el Tribunal Constitucional y las partes para obtener una tutela rápida y efectiva frente a amenazas o vulneraciones de derechos constitucionales. Asimismo, incorpora principios como la dirección judicial del proceso, la economía, la inmediación, la socialización y la gratuidad en determinados supuestos. De esta manera, constituye una herramienta esencial para garantizar la vigencia efectiva de los derechos reconocidos por la Constitución y los tratados de derechos humanos, así como la fuerza normativa y supremacía del orden constitucional peruano.',
             image: {
-                src: 'assets/imagenes/Procesal Constitucional.png',
+                src: 'assets/imagenes/Procesal Constitucional.webp',
                 alt: 'Portada del Nuevo Código Procesal Constitucional',
                 className: 'intro-portada'
             }
@@ -213,7 +213,7 @@
             introduction: 'El Código Tributario peruano, cuyo Texto Único Ordenado fue aprobado mediante el Decreto Supremo N.° 133-2013-EF en 2013, reúne y sistematiza las principales reglas que regulan la relación entre la Administración Tributaria y los contribuyentes. Su finalidad es establecer un marco general para la aplicación de los tributos en el país, determinando tanto las facultades de las entidades encargadas de su administración como los derechos y obligaciones de las personas sujetas al cumplimiento tributario. La norma desarrolla aspectos esenciales como la obligación tributaria, la deuda y sus formas de extinción, los plazos de prescripción, las facultades de fiscalización y recaudación de la Administración, así como los procedimientos que pueden iniciar los contribuyentes frente a una decisión administrativa. También regula las infracciones y sanciones tributarias, los procedimientos de reclamación y apelación y otras reglas fundamentales para el funcionamiento del sistema tributario peruano.',
             introductionEmphasis: ['Código Tributario peruano', 'Decreto Supremo N.° 133-2013-EF en 2013'],
             image: {
-                src: 'assets/imagenes/Codigo Tributario.png',
+                src: 'assets/imagenes/Codigo Tributario.webp',
                 alt: 'Portada del Código Tributario',
                 className: 'intro-portada-codigo-tributario'
             }
@@ -236,7 +236,7 @@
             dataVariables: ['Ley27444'],
             introduction: 'La Ley N.° 27444, Ley del Procedimiento Administrativo General, fue promulgada en abril de 2001 con la finalidad de sistematizar y modernizar las reglas que rigen la actuación de la Administración Pública peruana. Su aparición respondió a la necesidad de establecer un marco común aplicable a las entidades estatales, evitando que la relación entre la Administración y los ciudadanos dependiera exclusivamente de procedimientos dispersos o particulares. La norma regula los actos administrativos, el procedimiento administrativo, los derechos y deberes de los administrados, las competencias de las autoridades, los recursos administrativos, la potestad sancionadora y otros aspectos vinculados con la actuación estatal. Además, consagra principios fundamentales como legalidad, debido procedimiento, razonabilidad, imparcialidad, informalismo y presunción de veracidad, que orientan la actuación administrativa.',
             image: {
-                src: 'assets/imagenes/Ley 27444.png',
+                src: 'assets/imagenes/Ley 27444.webp',
                 alt: 'Portada de la Ley N.º 27444',
                 className: 'intro-portada-ley27444'
             }
@@ -259,7 +259,7 @@
             dataVariables: ['DecretoLegislativoN728LeyProductividad'],
             introduction: 'El Decreto Legislativo N.° 728, conocido inicialmente como Ley de Fomento del Empleo, fue aprobado en 1991, durante un periodo de reformas económicas orientadas a la inversión privada y flexibilización del mercado laboral peruano. Su creación respondió a la necesidad de establecer un marco más formal para las relaciones laborales del sector privado, promoviendo la generación de empleo, la productividad y la capacitación de los trabajadores. La norma reguló aspectos esenciales del vínculo laboral, como la contratación, el período de prueba, la suspensión y extinción del contrato de trabajo, las causas de despido y determinados mecanismos de formación laboral. Con el paso del tiempo, su contenido fue modificado y reorganizado, siendo una de sus principales expresiones actuales el Texto Único Ordenado de la Ley de Productividad y Competitividad Laboral.',
             image: {
-                src: 'assets/imagenes/Dec. Leg. 728.png',
+                src: 'assets/imagenes/Dec. Leg. 728.webp',
                 alt: 'Portada del Decreto Legislativo N.º 728',
                 className: 'intro-portada-n728'
             }
@@ -281,7 +281,7 @@
             dataVariables: ['Ley29571'],
             introduction: 'La Ley N.° 29571, Código de Protección y Defensa del Consumidor, fue promulgada en 2010 en un contexto de expansión del mercado peruano, crecimiento del consumo y mayor diversidad de bienes y servicios ofrecidos a la población. Su creación respondió a la necesidad de contar con una regulación integral que fortaleciera la protección de los consumidores frente a la desigualdad de información y de poder existente respecto de los proveedores. La norma establece los principales derechos de los consumidores y las obligaciones que deben cumplir quienes ofrecen productos o servicios en el mercado. Regula materias como el deber de información, la idoneidad de los productos y servicios, la publicidad, los métodos comerciales, los servicios financieros, la protección frente a cláusulas abusivas y los mecanismos de solución de controversias.',
             image: {
-                src: 'assets/imagenes/Ley 29571.png',
+                src: 'assets/imagenes/Ley 29571.webp',
                 alt: 'Portada de la Ley N.º 29571',
                 className: 'intro-portada-ley29571'
             }

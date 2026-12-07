@@ -341,6 +341,8 @@ app.get('/api/public/legislation', async (_req, res) => {
     }
 });
 
+app.use('/api/public/search', require('./lib/public-site-search')(dublyoPool));
+
 app.get('/api/public/legislation/search-index', async (_req, res) => {
     res.set('Cache-Control', 'no-store');
     try {

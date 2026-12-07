@@ -384,10 +384,13 @@
 
         if (topic.publicationId) {
             setModalLoading(modalBody);
+            const controller = new AbortController();
+            activeTopicCleanup = () => controller.abort();
             try {
-                const response = await fetch(`/api/formation/summaries/${encodeURIComponent(topic.publicationId)}/view`, { cache: 'no-store' });
+                const response = await fetch(`/api/formation/summaries/${encodeURIComponent(topic.publicationId)}/view`, { cache: 'no-store', signal: controller.signal });
                 if (!response.ok) throw new Error('Resumen no disponible.');
                 const publicDocument = await response.text();
+                if (controller.signal.aborted) return;
                 const frame = document.createElement('iframe');
                 frame.className='lne-summary-public-frame'+(response.headers.get('X-LNE-Summary-Layout')==='canvas'?' lne-summary-canvas-frame':'');
                 frame.title = topic.titulo; frame.setAttribute('sandbox', 'allow-same-origin');
@@ -395,7 +398,7 @@
                 frame.srcdoc = publicDocument;
                 const viewport=document.createElement('div');viewport.className='lne-summary-viewport';viewport.appendChild(frame);
                 modalBody.replaceChildren(viewport);
-            } catch (error) { setInteractiveLoadError(modalBody, topic); }
+            } catch (error) { if (!controller.signal.aborted) setInteractiveLoadError(modalBody, topic); }
             return;
         }
 

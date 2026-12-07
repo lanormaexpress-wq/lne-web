@@ -109,7 +109,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         links.forEach(link => {
             // Topic cards keep their native SEO URL; their own handler opens
             // the existing course modal after the initial markup is bound.
-            if (link.matches('.formacion-topic-card[data-topic-id], [data-open-legislation-explorer]')) return;
+            if (link.matches('.formacion-topic-card[data-topic-id], [data-open-legislation-explorer], [data-seo-article]')) return;
             const href = link.getAttribute('href');
             if (href && !link.dataset.lneRouterBound) {
                 const targetUrl = new URL(href, document.baseURI);
@@ -221,10 +221,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                     if (!content || !metadata) throw new Error('Respuesta de página inválida');
                     window.LNESEO?.apply(metadata);
                     document.documentElement.dataset.lneDocument = String(Boolean(metadata.standalone));
-                    appContent.innerHTML = content.innerHTML;
+                    appContent.replaceChildren(...content.childNodes);
                     if (bootstrap) hydratePage(resolvePage(cleanPath), bootstrap);
                     bindLinks();
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                    window.scrollTo(0, 0);
                     return;
                 }
 

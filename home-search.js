@@ -2,10 +2,11 @@
     const GROUPS = [
         { id: 'legislation', label: 'Legislación' },
         { id: 'formation', label: 'Formación jurídica' },
-        { id: 'materials', label: 'Resúmenes' }
+        { id: 'materials', label: 'Resúmenes y materiales' },
+        { id: 'news', label: 'Noticias' }
     ];
     const RESULTS_PER_GROUP = 3;
-    const SEARCH_DEBOUNCE_MS = 280;
+    const SEARCH_DEBOUNCE_MS = 140;
     const STATIC_PLACEHOLDER = 'Busca una norma';
     const PLACEHOLDER_TERMS = [
         STATIC_PLACEHOLDER,
@@ -25,7 +26,7 @@
     const searchButton = document.getElementById('btn-buscar-principal');
     if (!input || !suggestionsBox || !searchButton) return;
 
-    let indexPromise;
+    let pendingSearch;
     let visibleResults = [];
     let activeResultIndex = -1;
     let debounceTimer;
@@ -104,105 +105,45 @@
         placeholderTimer = window.setTimeout(animatePlaceholder, 1300);
     }
 
-    function loadIndex() {
-        if (!indexPromise) {
-            indexPromise = fetch('/api/public/legislation/search-index', { signal, cache: 'no-store' })
-                .then(response => {
-                    if (!response.ok) throw new Error('No se pudo cargar el índice de búsqueda.');
-                    return response.json();
-                })
-                .catch(async error => {
-                    if (signal.aborted) return null;
-                    // Keep the generated local index strictly as an outage fallback.
-                    try {
-                        const response = await fetch('/data/search-index.json?v=1', { signal });
-                        if (response.ok) return await response.json();
-                    } catch (_) { /* Retry on the next search after a transient failure. */ }
-                    indexPromise = undefined;
-                    if (error.name === 'AbortError') return null;
-                    return null;
-                });
-        }
-        return indexPromise;
-    }
-
-    function scoreText(value, query) {
-        const normalizedValue = normalize(value);
-        if (!normalizedValue) return Number.POSITIVE_INFINITY;
-        if (normalizedValue === query) return 0;
-        if (normalizedValue.startsWith(query)) return 20 + normalizedValue.length;
-        if (normalizedValue.split(' ').some(word => word.startsWith(query))) return 50 + normalizedValue.length;
-        if (normalizedValue.includes(query)) return 100 + normalizedValue.indexOf(query);
-        return Number.POSITIVE_INFINITY;
-    }
-
-    function matchingTextIds(index, query) {
-        const queryWords = query.split(' ').filter(word => word.length >= 3);
-        if (!queryWords.length) return new Set();
-
-        const wordMatches = queryWords.map(word => {
-            const ids = new Set();
-            Object.keys(index.terms).forEach(term => {
-                if (term === word || term.startsWith(word) || term.includes(word)) {
-                    index.terms[term].forEach(id => ids.add(id));
-                }
-            });
-            return ids;
-        });
-
-        return wordMatches.reduce((shared, ids) => {
-            return new Set([...shared].filter(id => ids.has(id)));
-        });
-    }
-
-    function scoreEntry(entry, query, contentMatch) {
-        if (isNumericQuery(query)) {
-            if (entry.k === 'norma' && (entry.u || []).includes(query)) return 0;
-            if (entry.k === 'article' && entry.n === query) return 10;
-            if (entry.k === 'article' && String(entry.n || '').startsWith(`${query}-`)) return 30;
-            if ((entry.u || []).some(number => number.startsWith(query))) return 45;
-            return contentMatch ? 500 : Number.POSITIVE_INFINITY;
-        }
-
-        const titleScore = scoreText(entry.t, query);
-        if (Number.isFinite(titleScore)) return titleScore;
-        const parentScore = Math.min(scoreText(entry.d, query), scoreText(entry.p, query));
-        if (Number.isFinite(parentScore)) return 200 + parentScore;
-        return contentMatch ? 500 : Number.POSITIVE_INFINITY;
-    }
-
     function formatResult(entry) {
         if (entry.k === 'article') {
             return `Art. ${entry.n} · ${entry.d}${entry.t ? ` · ${entry.t}` : ''}`;
         }
-        return entry.p ? `${entry.t} · ${entry.p}` : entry.t;
+        return entry.t;
     }
 
-    async function findResults(rawQuery) {
-        const query = normalize(rawQuery);
-        if (!isEligibleQuery(query)) return [];
+    function cancelSearch() {
+        pendingSearch?.controller.abort();
+        pendingSearch = null;
+    }
 
-        const index = await loadIndex();
-        if (!index || signal.aborted) return [];
-
-        const contentMatches = isNumericQuery(query)
-            ? new Set((index.terms[query] || []))
-            : matchingTextIds(index, query);
-
-        const groups = Object.fromEntries(GROUPS.map(group => [group.id, []]));
-        index.entries.forEach((entry, entryIndex) => {
-            const score = scoreEntry(entry, query, contentMatches.has(entryIndex));
-            if (!Number.isFinite(score) || !groups[entry.g]) return;
-            groups[entry.g].push({ entry, score });
+    function findResults(query) {
+        if (pendingSearch?.query === query) return pendingSearch.promise;
+        cancelSearch();
+        const controller = new AbortController();
+        const promise = fetch('/api/public/search?q=' + encodeURIComponent(query), {
+            signal: AbortSignal.any([controller.signal, signal]), cache:'no-store'
+        }).then(response => {
+            if (!response.ok) throw new Error('Búsqueda no disponible.');
+            return response.json();
         });
+        const request = { query, controller, promise };
+        pendingSearch = request;
+        promise.finally(() => { if (pendingSearch === request) pendingSearch = null; }).catch(() => {});
+        return promise;
+    }
 
-        return GROUPS.map(group => ({
-            ...group,
-            results: groups[group.id]
-                .sort((first, second) => first.score - second.score || String(first.entry.t).localeCompare(String(second.entry.t), 'es', { sensitivity: 'base' }))
-                .slice(0, RESULTS_PER_GROUP)
-                .map(item => item.entry)
-        })).filter(group => group.results.length);
+    function showSearchStatus(message) {
+        visibleResults = [];
+        activeResultIndex = -1;
+        input.removeAttribute('aria-activedescendant');
+        const status = document.createElement('p');
+        status.className = 'site-search-status';
+        status.setAttribute('role', 'status');
+        status.textContent = message;
+        suggestionsBox.replaceChildren(status);
+        suggestionsBox.style.display = 'block';
+        input.setAttribute('aria-expanded', 'true');
     }
 
     function hideSuggestions() {
@@ -237,12 +178,12 @@
         window.LNERouter.navigate(item.r);
     }
 
-    function renderSuggestions(groups) {
+    function renderSuggestions(groups, partial) {
         visibleResults = groups.flatMap(group => group.results);
         activeResultIndex = -1;
         suggestionsBox.replaceChildren();
         if (!visibleResults.length) {
-            hideSuggestions();
+            showSearchStatus(partial ? 'La búsqueda completa no está disponible. Intenta de nuevo.' : 'No encontramos coincidencias.');
             return;
         }
 
@@ -263,8 +204,15 @@
                 row.className = 'sugerencia-item';
                 row.setAttribute('role', 'option');
                 row.setAttribute('aria-selected', 'false');
-                row.textContent = formatResult(item);
-                row.title = row.textContent;
+                const title = document.createElement('span');
+                title.className = 'site-search-title';
+                title.textContent = formatResult(item);
+                row.append(title);
+                if (item.p) {
+                    const context = document.createElement('small');
+                    context.textContent = item.p;
+                    row.append(context);
+                }
                 row.addEventListener('mouseenter', () => updateActiveResult(rowIndex), { signal });
                 row.addEventListener('click', () => openResult(item), { signal });
                 block.appendChild(row);
@@ -273,21 +221,36 @@
             suggestionsBox.appendChild(block);
         });
 
+        if (partial) {
+            const status = document.createElement('p');
+            status.className = 'site-search-status';
+            status.textContent = 'Resultados parciales. Intenta de nuevo para buscar en todo el sitio.';
+            suggestionsBox.append(status);
+        }
         suggestionsBox.style.display = 'block';
         input.setAttribute('aria-expanded', 'true');
     }
 
-    async function refreshSuggestions() {
+    async function refreshSuggestions(visitFirst = false) {
+        const query = input.value.trim();
+        if (!isEligibleQuery(normalize(query))) return;
         const requestId = ++searchRequestId;
-        const groups = await findResults(input.value);
-        if (signal.aborted || requestId !== searchRequestId) return;
-        renderSuggestions(groups);
-    }
-
-    async function openFirstResult() {
-        const groups = await findResults(input.value);
-        const firstResult = groups.flatMap(group => group.results)[0];
-        if (firstResult) openResult(firstResult);
+        const loading = setTimeout(() => {
+            if (requestId === searchRequestId) showSearchStatus('Buscando…');
+        }, 180);
+        try {
+            const { entries, partial } = await findResults(query);
+            if (signal.aborted || requestId !== searchRequestId) return;
+            const groups = GROUPS.map(group => ({
+                ...group,
+                results: entries.filter(entry => entry.g === group.id).slice(0, group.id === 'legislation' ? 5 : RESULTS_PER_GROUP)
+            })).filter(group => group.results.length);
+            const first = groups[0]?.results[0];
+            if (visitFirst && first) openResult(first);
+            else renderSuggestions(groups, partial);
+        } catch (error) {
+            if (error.name !== 'AbortError' && requestId === searchRequestId) showSearchStatus('No se pudo buscar. Intenta de nuevo.');
+        } finally { clearTimeout(loading); }
     }
 
     input.setAttribute('role', 'combobox');
@@ -309,6 +272,9 @@
     input.addEventListener('input', () => {
         stopPlaceholderAnimation();
         window.clearTimeout(debounceTimer);
+        searchRequestId++;
+        cancelSearch();
+        hideSuggestions();
         const query = normalize(input.value);
         if (!isEligibleQuery(query)) {
             hideSuggestions();
@@ -331,17 +297,28 @@
             openResult(visibleResults[activeResultIndex]);
         } else if (event.key === 'Escape') {
             event.preventDefault();
+            searchRequestId++;
+            cancelSearch();
+            clearTimeout(debounceTimer);
             hideSuggestions();
         }
     }, { signal });
 
     input.form.addEventListener('submit', event => {
         event.preventDefault();
-        openFirstResult();
+        clearTimeout(debounceTimer);
+        if (visibleResults.length) openResult(visibleResults[0]);
+        else refreshSuggestions(true);
     }, { signal });
-    document.addEventListener('lne:navigate', hideSuggestions, { signal });
+    function dismissSearch() {
+        searchRequestId++;
+        cancelSearch();
+        clearTimeout(debounceTimer);
+        hideSuggestions();
+    }
+    document.addEventListener('lne:navigate', dismissSearch, { signal });
     document.addEventListener('click', event => {
         const searchBox = document.querySelector('.search-box');
-        if (searchBox && !searchBox.contains(event.target)) hideSuggestions();
+        if (searchBox && !searchBox.contains(event.target)) dismissSearch();
     }, { signal });
 })();

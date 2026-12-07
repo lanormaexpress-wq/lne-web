@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="legal-introduction.css?v=6">
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="/public-design.css?v=4">
+    <link rel="stylesheet" href="/public-design.css?v=5">
     <link rel="manifest" href="manifest.json">
 </head>
 
@@ -28,7 +28,7 @@
       <form id="home-search" class="search-box" role="search">
         <label class="sr-only" for="buscador-principal">Buscar en La Norma Express</label>
         <button class="home-search-submit" id="btn-buscar-principal" type="submit" aria-label="Buscar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m14.5 14.5 4 4"/></svg></button>
-        <input id="buscador-principal" name="q" type="search" autocomplete="off" placeholder="Busca una norma" aria-controls="buscador-sugerencias" aria-expanded="false">
+        <input id="buscador-principal" name="q" maxlength="100" type="search" autocomplete="off" placeholder="Busca una norma" aria-controls="buscador-sugerencias" aria-expanded="false">
         <div id="buscador-sugerencias" class="home-search-results" style="display:none"></div>
         </form>
       <div class="home-social" aria-label="Redes sociales">
@@ -123,7 +123,7 @@
     </div>
 
     <!-- Scripts globales y persistentes -->
-    <script src="normas.js?v=10" defer></script>
+    <script src="normas.js?v=11" defer></script>
     <script src="formacion.js?v=2" defer></script>
     <script src="asistente.js?v=2.3" defer></script>
     <script src="legal-visual-renderer.js?v=2" defer></script>
@@ -131,17 +131,17 @@
     <script src="legislacion.js?v=9" defer></script>
     <script src="legislacion-explorer.js?v=3" defer></script>
     <script src="/summary-public-frame.js?v=20261030-sharp-3" defer></script>
-    <script src="formacion-ui.js?v=20261206" defer></script>
+    <script src="formacion-ui.js?v=20261206-2" defer></script>
     <script src="dynamic-legislation.js?v=3" defer></script>
     <script src="seo.js?v=2" defer></script>
     <script src="/public-orbit.js?v=2" defer></script>
     <script src="/public-navigation.js?v=4" defer></script>
-    <script src="/home-search.js?v=6" defer></script>
-    <script src="router.js?v=16" defer></script>
+    <script src="/home-search.js?v=7" defer></script>
+    <script src="router.js?v=17" defer></script>
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('/sw.js?v=32')
+                navigator.serviceWorker.register('/sw.js?v=33')
                     .then(registration => {
                         console.log('Service Worker registrado con éxito:', registration.scope);
                     })
