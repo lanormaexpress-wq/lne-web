@@ -5,16 +5,50 @@
   updateHeader();
   window.addEventListener('scroll', updateHeader, { passive: true });
   const app = document.getElementById('app-content');
+  let currentTitle, currentSearch;
+  const measurement = document.createElement('canvas').getContext('2d');
+  function alignLawHeading() {
+    if (!currentTitle || !currentSearch || !measurement) return;
+    if (!matchMedia('(min-width: 993px)').matches) {
+      currentTitle.style.removeProperty('--law-title-size');
+      currentSearch.style.removeProperty('--law-search-top');
+      return;
+    }
+    const styles = getComputedStyle(currentTitle);
+    const maxSize = Math.min(72, currentTitle.clientWidth * .085);
+    measurement.font = styles.fontWeight + ' ' + maxSize + 'px ' + styles.fontFamily;
+    const textWidth = measurement.measureText(currentTitle.textContent.trim()).width;
+    const size = Math.min(maxSize, (currentTitle.clientWidth - 6) * maxSize / Math.max(textWidth, 1));
+    currentTitle.style.setProperty('--law-title-size', Math.max(30, Math.floor(size)) + 'px');
+    const bounds = currentTitle.getBoundingClientRect();
+    currentSearch.style.setProperty('--law-search-top', Math.round(bounds.bottom + window.scrollY - 2) + 'px');
+  }
+
+  const layoutObserver = new ResizeObserver(alignLawHeading);
+  window.addEventListener('resize', alignLawHeading, { passive: true });
+
   function syncPage() {
     document.body.classList.toggle('library-page', !app.querySelector('.home-hero'));
     const section = location.pathname.split('/')[1];
     header.querySelector('.mobile-current-section').textContent =
       section === 'legislacion' ? 'Legislación' : section === 'formacion' ? 'Formación Jurídica' : '';
+    for (const trigger of header.querySelectorAll('.nav-trigger')) {
+      if (trigger.getAttribute('aria-controls') === section + '-menu') trigger.setAttribute('aria-current', 'true');
+      else trigger.removeAttribute('aria-current');
+    }
+    const title = app.querySelector('.intro-titulo');
+    currentSearch = app.querySelector('.contenedor-buscador-flotante');
+    if (title !== currentTitle) {
+      layoutObserver.disconnect();
+      currentTitle = title;
+      if (title) layoutObserver.observe(title);
+    }
+    alignLawHeading();
     libraryOpen = Boolean(document.querySelector('.legislation-explorer-overlay:not([hidden]), .formacion-area-modal.active, #formacion-topic-modal.active'));
     updateHeader();
     header.classList.toggle('library-open', libraryOpen);
   }
-  new MutationObserver(syncPage).observe(app, { childList: true });
+  new MutationObserver(syncPage).observe(app, { childList: true, subtree: true });
   document.addEventListener('lne:overlay', syncPage);
   syncPage();
 

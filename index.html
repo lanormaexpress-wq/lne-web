@@ -6,13 +6,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <base href="/">
     <title>La Norma Express - Legislación y Formación Jurídica del Perú</title>
-    <link rel="icon" href="assets/imagenes/logo4.png" type="image/png">
+    <link rel="icon" href="/assets/imagenes/lne-favicon.png" type="image/png">
     <link rel="stylesheet" href="style.css?v=3.9">
     <link rel="stylesheet" href="/summary-public.css?v=20261030-sharp-2">
     <link rel="stylesheet" href="legal-introduction.css?v=6">
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="/public-design.css?v=1">
+    <link rel="stylesheet" href="/public-design.css?v=2">
     <link rel="manifest" href="manifest.json">
 </head>
 
@@ -22,7 +22,7 @@
   <header class="home-header">
     <div class="home-header-inner">
       <a class="home-logo" href="/" aria-label="La Norma Express, volver al inicio">
-        <img class="header-logo" src="/assets/imagenes/logo.png" alt="" width="2048" height="682">
+        <img class="header-logo" src="/assets/imagenes/lne-logotipo.webp" alt="" width="2048" height="682">
       </a>
       <span class="mobile-current-section"></span>
       <form id="home-search" class="search-box" role="search">
@@ -80,7 +80,7 @@
 
     <!-- Botón Flotante Circular -->
     <label for="legal-chat-toggle" class="legal-chat-btn" title="Abrir Asistente IA">
-        <img src="assets/imagenes/logo5.png" alt="Logo" class="chat-icon-main chat-logo-img">
+        <img src="/assets/imagenes/lne-chat.webp" alt="Logo" class="chat-icon-main chat-logo-img">
         <i class="fa-solid fa-xmark chat-icon-close"></i>
     </label>
 
@@ -90,7 +90,7 @@
         <div class="legal-chat-header">
             <div class="legal-chat-header-info">
                 <div class="legal-chat-avatar">
-                    <img src="assets/imagenes/logo5.png" alt="Logo" class="chat-header-logo-img">
+                    <img src="/assets/imagenes/lne-chat.webp" alt="Logo" class="chat-header-logo-img">
                 </div>
                 <div>
                     <h3>Asistente IA - La Norma Express</h3>
@@ -135,13 +135,13 @@
     <script src="dynamic-legislation.js?v=3" defer></script>
     <script src="seo.js?v=2" defer></script>
     <script src="/public-orbit.js?v=1" defer></script>
-    <script src="/public-navigation.js?v=1" defer></script>
+    <script src="/public-navigation.js?v=2" defer></script>
     <script src="/home-search.js?v=4" defer></script>
     <script src="router.js?v=15" defer></script>
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('/sw.js?v=26')
+                navigator.serviceWorker.register('/sw.js?v=27')
                     .then(registration => {
                         console.log('Service Worker registrado con éxito:', registration.scope);
                     })

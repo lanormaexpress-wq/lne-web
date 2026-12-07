@@ -705,3 +705,95 @@ body.home-page #app-content:not(:has(.home-hero)) {
 .home-page .curso-modal-close { min-width: 44px; min-height: 44px; line-height: 1; }
 .home-page .curso-modal-close .fa-solid { display: none; }
 .home-page .curso-modal-close::before { content: '×'; }
+
+/* Marca y cabecera pública */
+#home-search.search-box { margin: 0 !important; gap: 0 !important; }
+.home-header #home-search #btn-buscar-principal { padding: 0 !important; }
+.home-header .home-logo .header-logo { width: clamp(100px, 10vw, 146px); height: auto; }
+.home-header.floating .home-logo .header-logo { width: clamp(96px, 9vw, 130px); }
+.home-header #home-search #buscador-principal { flex: 1; width: 0 !important; padding: 0 12px 0 0 !important; text-align: left; }
+.home-header #home-search #btn-buscar-principal { flex: 0 0 38px; width: 38px !important; }
+.legal-chat-btn .chat-logo-img, .legal-chat-header .chat-header-logo-img { width: 100%; height: 100%; object-fit: contain; }
+
+/* La lectura conserva su eje centrado. */
+.home-page .intro-titulo { border-bottom-width: 2px; border-color: #294656; }
+.home-page .contenedor-buscador-flotante {
+  gap: 2px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding: 0 7px 0 12px !important;
+  opacity: 1 !important;
+}
+.home-page .contenedor-buscador-flotante input {
+  flex: 1;
+  min-width: 0;
+  width: 0 !important;
+  padding: 0;
+  font-weight: 400;
+}
+.home-page .contenedor-buscador-flotante .contador-matches {
+  min-width: 0 !important;
+  margin: 0;
+  white-space: nowrap;
+  font-size: .7rem;
+}
+.home-page .contenedor-buscador-flotante .contador-matches:empty { display: none; }
+.home-page .contenedor-buscador-flotante .btn-navegacion {
+  flex: 0 0 28px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border-radius: 10px;
+  color: #526f81;
+}
+.home-page .contenedor-buscador-flotante .btn-navegacion:hover { background: #e5eeef; }
+.btn-navegacion svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+@media (min-width: 993px) {
+  .home-page .intro-titulo { grid-column: 1 / -1; font-size: var(--law-title-size, clamp(2.2rem, 4.1vw, 4.5rem)); }
+  .home-page .intro-content > img { justify-self: end; }
+}
+@media (min-width: 1250px) {
+  .home-page .contenedor-buscador-flotante {
+    top: var(--law-search-top, 204px) !important;
+    left: calc(50% + 465px) !important;
+    right: auto !important;
+    width: clamp(105px, calc(50vw - 482px), 200px) !important;
+  }
+}
+@media (max-width: 1249px) {
+  .home-page .contenedor-buscador-flotante {
+    top: auto !important;
+    bottom: max(16px, env(safe-area-inset-bottom)) !important;
+    left: max(16px, calc(50% - 240px)) !important;
+    right: max(82px, calc(50% - 240px)) !important;
+    width: auto !important;
+  }
+}
+@media (max-width: 930px) {
+  .home-header .home-logo .header-logo, .home-header.floating .home-logo .header-logo { width: clamp(78px, 23vw, 102px); }
+  .library-page .home-header .home-header-inner { grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr) minmax(0, 1fr); }
+  .library-page .home-header #home-search:not([data-mobile-open]) { display: none !important; }
+  .library-page .home-header #home-search[data-mobile-open] { position: absolute; inset: calc(100% + 6px) 0 auto; }
+  .home-header .mobile-current-section { align-self: center; }
+  .home-header .mobile-header-actions { display: flex; align-items: center; }
+  .home-header .mobile-header-control { width: clamp(29px, 8vw, 42px); display: grid; place-items: center; }
+  .home-page:not(.library-page) .home-header [data-header-search] { display: none; }
+  #mobile-header-menu { inset-inline: 0; margin-inline: auto; width: min(100%, 320px); }
+  #mobile-header-menu .header-main-nav > :is(a, .nav-group), #mobile-header-menu .nav-trigger { align-items: center; }
+  #mobile-header-menu .header-main-nav > a, #mobile-header-menu .nav-trigger { display: flex; }
+  .home-header #home-search input { height: 38px; }
+}
+@media (max-width: 720px) {
+  .home-hero-inner { align-content: start; padding-top: clamp(92px, 14svh, 120px); padding-inline: clamp(18px, 5.5vw, 28px); }
+  .home-intro p { font-size: .96rem; }
+  .orbital-stage { width: calc(100% + 22px); max-width: 430px; margin-top: 8px; }
+  .orbital-core { scale: 1.08; }
+  .orbital-node .bubble-reaction { scale: 1.08; }
+  .orb-tooltip { font-size: .72rem; }
+  .home-page .intro-titulo { font-size: clamp(1.9rem, 7vw, 2.55rem); }
+}
+@media (max-width: 930px) { .home-header #home-search #buscador-principal { font-size: .88rem !important; } }
