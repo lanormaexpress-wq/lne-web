@@ -868,3 +868,58 @@ body.home-page #app-content:not(:has(.home-hero)) {
   content-visibility: auto;
   contain-intrinsic-block-size: auto 120px;
 }
+
+.home-header .home-search-results .site-search-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.home-header .home-search-results .sugerencia-item {
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 42px;
+  align-items: center;
+}
+.home-page .standalone-law-article {
+  width: min(100% - 32px, 920px);
+  margin-inline: auto;
+  padding-inline: 0;
+}
+.standalone-law-article [aria-label="Ruta de navegación"] {
+  color: #415968;
+  font-size: .875rem;
+  margin-bottom: 18px;
+}
+.standalone-law-article a {
+  color: #274859;
+  text-underline-offset: .2em;
+}
+.standalone-law-paper {
+  background: #fffdf8;
+  border: 1px solid #c9d4d5;
+  border-radius: 16px;
+  padding: clamp(20px, 5vw, 54px);
+}
+.standalone-law-source {
+  color: #415968;
+  font-size: .875rem;
+  margin: 0 0 10px;
+}
+.home-page .standalone-law-paper h1 {
+  font-family: Georgia, serif;
+  font-size: clamp(1.85rem, 4.5vw, 3.75rem);
+  font-weight: 400;
+  letter-spacing: -.035em;
+  line-height: 1.08;
+  text-wrap: balance;
+  margin: 0 0 22px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #c9d4d5;
+}
+.standalone-law-paper .articulo-texto > * + * { margin-top: .9em; }
+.standalone-law-links { padding: 20px 0 32px; font-size: .9rem; }
+.standalone-law-links ul { padding-left: 1.2em; margin: 0 0 12px; }
+.standalone-law-links li + li { margin-top: 6px; }
+@media (max-width: 600px) {
+  .standalone-law-paper .articulo-texto,
+  .standalone-law-paper .articulo-texto :is(p, div) { text-align: left !important; }
+}
