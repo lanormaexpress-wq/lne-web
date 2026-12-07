@@ -117,17 +117,18 @@
         pendingSearch = null;
     }
 
-    function findResults(query) {
-        if (pendingSearch?.query === query) return pendingSearch.promise;
+    function findResults(query, full) {
+        if (pendingSearch?.query === query && pendingSearch.full === full) return pendingSearch.promise;
         cancelSearch();
         const controller = new AbortController();
-        const promise = fetch('/api/public/search?q=' + encodeURIComponent(query), {
+        const url = '/api/public/search?q=' + encodeURIComponent(query) + (full ? '&scope=full' : '');
+        const promise = fetch(url, {
             signal: AbortSignal.any([controller.signal, signal]), cache:'no-store'
         }).then(response => {
             if (!response.ok) throw new Error('Búsqueda no disponible.');
             return response.json();
         });
-        const request = { query, controller, promise };
+        const request = { query, full, controller, promise };
         pendingSearch = request;
         promise.finally(() => { if (pendingSearch === request) pendingSearch = null; }).catch(() => {});
         return promise;
@@ -178,7 +179,7 @@
         window.LNERouter.navigate(item.r);
     }
 
-    function renderSuggestions(groups, partial) {
+    function renderSuggestions(groups, partial, full) {
         visibleResults = groups.flatMap(group => group.results);
         activeResultIndex = -1;
         suggestionsBox.replaceChildren();
@@ -187,6 +188,11 @@
             return;
         }
 
+        const list = document.createElement('div');
+        list.id = 'buscador-lista';
+        list.setAttribute('role', 'listbox');
+        list.setAttribute('aria-label', 'Resultados de búsqueda');
+        suggestionsBox.append(list);
         let resultIndex = 0;
         groups.forEach(group => {
             const block = document.createElement('section');
@@ -218,9 +224,20 @@
                 block.appendChild(row);
                 resultIndex += 1;
             });
-            suggestionsBox.appendChild(block);
+            list.appendChild(block);
         });
 
+        if (!full && !partial) {
+            const searchFullText = document.createElement('button');
+            searchFullText.type = 'button';
+            searchFullText.className = 'site-search-full';
+            searchFullText.textContent = 'Buscar en el texto completo';
+            searchFullText.addEventListener('click', () => {
+                input.focus();
+                refreshSuggestions(false, true);
+            }, { signal });
+            suggestionsBox.append(searchFullText);
+        }
         if (partial) {
             const status = document.createElement('p');
             status.className = 'site-search-status';
@@ -231,23 +248,26 @@
         input.setAttribute('aria-expanded', 'true');
     }
 
-    async function refreshSuggestions(visitFirst = false) {
+    async function refreshSuggestions(visitFirst = false, full = false) {
         const query = input.value.trim();
         if (!isEligibleQuery(normalize(query))) return;
         const requestId = ++searchRequestId;
         const loading = setTimeout(() => {
-            if (requestId === searchRequestId) showSearchStatus('Buscando…');
+            if (requestId === searchRequestId) showSearchStatus(full ? 'Buscando en el texto completo…' : 'Buscando…');
         }, 180);
         try {
-            const { entries, partial } = await findResults(query);
+            const { entries, partial } = await findResults(query, full);
             if (signal.aborted || requestId !== searchRequestId) return;
             const groups = GROUPS.map(group => ({
                 ...group,
                 results: entries.filter(entry => entry.g === group.id).slice(0, group.id === 'legislation' ? 5 : RESULTS_PER_GROUP)
             })).filter(group => group.results.length);
             const first = groups[0]?.results[0];
+            if (!first && !full && !partial) {
+                return refreshSuggestions(visitFirst, true);
+            }
             if (visitFirst && first) openResult(first);
-            else renderSuggestions(groups, partial);
+            else renderSuggestions(groups, partial, full);
         } catch (error) {
             if (error.name !== 'AbortError' && requestId === searchRequestId) showSearchStatus('No se pudo buscar. Intenta de nuevo.');
         } finally { clearTimeout(loading); }
@@ -255,9 +275,8 @@
 
     input.setAttribute('role', 'combobox');
     input.setAttribute('aria-autocomplete', 'list');
-    input.setAttribute('aria-controls', 'buscador-sugerencias');
+    input.setAttribute('aria-controls', 'buscador-lista');
     input.setAttribute('aria-expanded', 'false');
-    suggestionsBox.setAttribute('role', 'listbox');
     restartPlaceholderAnimation();
     document.addEventListener('visibilitychange', restartPlaceholderAnimation, { signal });
 

@@ -848,6 +848,22 @@ body.home-page #app-content:not(:has(.home-hero)) {
 .home-header .home-search-results .sugerencia-item:is(:hover, .is-active, :focus-visible) { background: #e8eff0; }
 .home-header .home-search-results .site-search-title { overflow-wrap: anywhere; }
 .home-header .home-search-results .site-search-status { color: #415968; font-size: .85rem; }
+.home-header #home-search .site-search-full {
+  display: block;
+  width: 100%;
+  min-height: 42px;
+  margin: 4px 0 0;
+  padding: 8px 10px;
+  border: 0;
+  border-top: 1px solid #dbd1cb;
+  border-radius: 0 0 8px 8px;
+  color: #6f4758;
+  background: transparent;
+  font: inherit;
+  font-size: .85rem;
+  text-align: left;
+}
+.home-header #home-search .site-search-full:is(:hover, :focus-visible) { background: #f2e8eb; }
 .home-page .contenido-ley .articulo-contenedor-bloque {
   content-visibility: auto;
   contain-intrinsic-block-size: auto 120px;
