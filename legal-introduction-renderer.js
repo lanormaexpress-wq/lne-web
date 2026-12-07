@@ -55,21 +55,6 @@
                 image.className = norma.image.className || '';
                 introContent.appendChild(image);
 
-                const syncImageHeight = () => {
-                    const paragraphHeight = paragraph.getBoundingClientRect().height;
-                    if (paragraphHeight > 0) image.style.height = `${paragraphHeight}px`;
-                };
-                image.addEventListener('load', syncImageHeight, { once: true });
-                if (window.ResizeObserver) {
-                    const observer = new ResizeObserver(() => {
-                        if (!paragraph.isConnected) {
-                            observer.disconnect();
-                            return;
-                        }
-                        syncImageHeight();
-                    });
-                    observer.observe(paragraph);
-                }
             }
         } else if (norma.image) {
             const image = document.createElement('img');
@@ -82,23 +67,5 @@
         container.replaceChildren(introContainer);
     }
 
-    function hydrate(container) {
-        const paragraph = container?.querySelector('.intro-parrafo');
-        const image = container?.querySelector('img');
-        if (!paragraph || !image) return;
-        const syncImageHeight = () => {
-            const height = paragraph.getBoundingClientRect().height;
-            if (height > 0) image.style.height = `${height}px`;
-        };
-        image.addEventListener('load', syncImageHeight, { once: true });
-        syncImageHeight();
-        if (window.ResizeObserver) {
-            const observer = new ResizeObserver(() => {
-                if (!paragraph.isConnected) { observer.disconnect(); return; }
-                syncImageHeight();
-            });
-            observer.observe(paragraph);
-        }
-    }
-    window.LNEIntroductionRenderer = Object.freeze({ render, hydrate });
+    window.LNEIntroductionRenderer = Object.freeze({ render });
 })();

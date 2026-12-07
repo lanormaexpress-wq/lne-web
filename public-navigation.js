@@ -48,7 +48,9 @@
     updateHeader();
     header.classList.toggle('library-open', libraryOpen);
   }
-  new MutationObserver(syncPage).observe(app, { childList: true, subtree: true });
+  new MutationObserver(records => {
+    if (records.some(({ target }) => target === app || target.id === 'norma-introduccion')) syncPage();
+  }).observe(app, { childList: true, subtree: true });
   document.addEventListener('lne:overlay', syncPage);
   syncPage();
 

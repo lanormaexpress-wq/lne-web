@@ -754,7 +754,7 @@ body.home-page #app-content:not(:has(.home-hero)) {
 
 @media (min-width: 993px) {
   .home-page .intro-titulo { grid-column: 1 / -1; font-size: var(--law-title-size, clamp(2.2rem, 4.1vw, 4.5rem)); }
-  .home-page .intro-content > img { justify-self: end; }
+  .home-page .intro-container img { justify-self: end; }
 }
 @media (min-width: 1250px) {
   .home-page .contenedor-buscador-flotante {
@@ -797,3 +797,32 @@ body.home-page #app-content:not(:has(.home-hero)) {
   .home-page .intro-titulo { font-size: clamp(1.9rem, 7vw, 2.55rem); }
 }
 @media (max-width: 930px) { .home-header #home-search #buscador-principal { font-size: .88rem !important; } }
+
+/* El separador sigue la columna de la introducción y el libro tiene medidas estables. */
+.home-page .intro-container img {
+  display: block;
+  position: static;
+  align-self: center;
+  justify-self: center;
+  width: min(100%, 242px);
+  height: 314px;
+  object-fit: contain;
+  border-radius: 7px;
+  box-shadow: 0 10px 23px #162b3333;
+}
+@media (min-width: 993px) {
+  .home-page .intro-titulo { border-color: transparent; }
+  .home-page .intro-text { grid-template-columns: minmax(0, 1fr) minmax(0, 30%); }
+  .home-page .intro-text:has(.intro-parrafo)::after {
+    content: '';
+    grid-area: 1 / 1;
+    align-self: end;
+    height: 2px;
+    margin-bottom: 20px;
+    background: #294656;
+    pointer-events: none;
+  }
+}
+@media (max-width: 768px) {
+  .home-page .intro-container img { width: min(100%, 166px); height: 215px; }
+}

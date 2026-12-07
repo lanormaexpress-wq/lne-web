@@ -6,13 +6,14 @@
     ];
     const RESULTS_PER_GROUP = 3;
     const SEARCH_DEBOUNCE_MS = 280;
+    const STATIC_PLACEHOLDER = 'Busca una norma';
     const PLACEHOLDER_TERMS = [
-        'Busca un artículo...',
-        'Busca un curso...',
-        'Busca un código o una ley...',
-        'Busca un resumen...'
+        STATIC_PLACEHOLDER,
+        'Constitución Política',
+        'Código Penal',
+        'Código Civil',
+        'Curso de Contratos'
     ];
-    const STATIC_PLACEHOLDER = 'Busca un código o una ley';
 
     if (window.LNEHomeSearchController) window.LNEHomeSearchController.abort();
     const controller = new AbortController();
@@ -64,7 +65,7 @@
 
     function animatePlaceholder() {
         stopPlaceholderAnimation();
-        if (signal.aborted || input === document.activeElement || input.value || hasReducedMotion()) {
+        if (signal.aborted || document.hidden || input === document.activeElement || input.value || hasReducedMotion()) {
             if (hasReducedMotion()) input.placeholder = STATIC_PLACEHOLDER;
             return;
         }
@@ -83,12 +84,12 @@
         }
 
         placeholderCharacterIndex -= 1;
-        input.placeholder = term.slice(0, placeholderCharacterIndex);
         if (placeholderCharacterIndex === 0) {
             deletingPlaceholder = false;
             placeholderTermIndex = (placeholderTermIndex + 1) % PLACEHOLDER_TERMS.length;
-            placeholderTimer = window.setTimeout(animatePlaceholder, 360);
+            animatePlaceholder();
         } else {
+            input.placeholder = term.slice(0, placeholderCharacterIndex);
             placeholderTimer = window.setTimeout(animatePlaceholder, 45);
         }
     }
@@ -96,15 +97,11 @@
     function restartPlaceholderAnimation() {
         stopPlaceholderAnimation();
         placeholderTermIndex = 0;
-        placeholderCharacterIndex = 0;
-        deletingPlaceholder = false;
-        if (signal.aborted || input === document.activeElement || input.value) return;
-        if (hasReducedMotion()) {
-            input.placeholder = STATIC_PLACEHOLDER;
-            return;
-        }
-        input.placeholder = '';
-        placeholderTimer = window.setTimeout(animatePlaceholder, 420);
+        placeholderCharacterIndex = STATIC_PLACEHOLDER.length;
+        deletingPlaceholder = true;
+        input.placeholder = STATIC_PLACEHOLDER;
+        if (signal.aborted || document.hidden || input === document.activeElement || input.value || hasReducedMotion()) return;
+        placeholderTimer = window.setTimeout(animatePlaceholder, 1300);
     }
 
     function renderHomeCards() {
@@ -326,10 +323,8 @@
     input.setAttribute('aria-controls', 'buscador-sugerencias');
     input.setAttribute('aria-expanded', 'false');
     suggestionsBox.setAttribute('role', 'listbox');
-    input.placeholder = STATIC_PLACEHOLDER;
-    placeholderCharacterIndex = PLACEHOLDER_TERMS[0].length;
-    deletingPlaceholder = true;
-    if (!hasReducedMotion()) placeholderTimer = window.setTimeout(animatePlaceholder, 1700);
+    restartPlaceholderAnimation();
+    document.addEventListener('visibilitychange', restartPlaceholderAnimation, { signal });
 
     input.addEventListener('focus', () => {
         stopPlaceholderAnimation();
