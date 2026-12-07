@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lne-cache-v28';
+const CACHE_NAME = 'lne-cache-v29';
 
 // Archivos clave para precargar durante la instalación
 const PRECACHE_ASSETS = [
@@ -26,9 +26,9 @@ const PRECACHE_ASSETS = [
     '/pages/formacion.html',
     '/pages/curso.html',
     '/assets/iconos/formacion.svg',
-    '/assets/imagenes/lne-logotipo.webp',
+    '/assets/imagenes/lne-logotipo.webp?v=2',
     '/assets/imagenes/lne-chat.webp?v=2',
-    '/assets/imagenes/lne-favicon.png',
+    '/assets/imagenes/lne-favicon.png?v=2',
     '/assets/imagenes/logo4.png',
     '/assets/imagenes/logo5.png'
 ];
