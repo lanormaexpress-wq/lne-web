@@ -87,7 +87,7 @@
 
     <!-- Botón Flotante Circular -->
     <label for="legal-chat-toggle" class="legal-chat-btn">
-        <svg class="chat-icon-main chat-launcher-symbol" viewBox="160 74 450 675" aria-hidden="true" focusable="false"><use href="#lne-chat-isotipo"></use></svg>
+        <svg class="chat-icon-main chat-launcher-symbol" viewBox="0 0 450 675" aria-hidden="true" focusable="false"><use href="#lne-chat-isotipo" width="450" height="675"></use></svg>
         <svg class="chat-icon-close" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg>
         <span class="legal-chat-caption" aria-hidden="true">Asistente IA</span>
     </label>
@@ -98,7 +98,7 @@
         <div class="legal-chat-header">
             <div class="legal-chat-header-info">
                 <div class="legal-chat-avatar">
-                    <svg class="chat-header-symbol" viewBox="160 74 450 675" aria-hidden="true" focusable="false"><use href="#lne-chat-isotipo"></use></svg>
+                    <svg class="chat-header-symbol" viewBox="0 0 450 675" aria-hidden="true" focusable="false"><use href="#lne-chat-isotipo" width="450" height="675"></use></svg>
                 </div>
                 <div>
                     <h3>Asistente IA - La Norma Express</h3>
@@ -149,7 +149,7 @@
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('/sw.js?v=42')
+                navigator.serviceWorker.register('/sw.js?v=43')
                     .then(registration => {
                         console.log('Service Worker registrado con éxito:', registration.scope);
                     })

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lne-cache-v42';
+const CACHE_NAME = 'lne-cache-v43';
 
 // Archivos clave para precargar durante la instalación
 const PRECACHE_ASSETS = [
