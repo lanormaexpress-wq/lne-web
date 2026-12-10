@@ -1,13 +1,13 @@
-const CACHE_NAME = 'lne-cache-v49';
+const CACHE_NAME = 'lne-cache-v50';
 
 // Archivos clave para precargar durante la instalación
 const PRECACHE_ASSETS = [
     '/index.html',
-    '/public-design.css?v=20',
+    '/public-design.css?v=21',
     '/public-orbit.js?v=2',
     '/public-navigation.js?v=4',
     '/style.css?v=3.9',
-    '/asistente.js?v=2.5',
+    '/asistente.js?v=2.6',
   '/normas.js?v=11',
     '/formacion.js?v=2',
     '/legal-visual-renderer.js?v=4',

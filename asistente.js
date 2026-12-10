@@ -154,6 +154,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     async function procesarYEnviar() {
         stopDictation(true);
+        dictationStatus.textContent = '';
         const question = chatInputField.value.trim().slice(0, 1800);
         if (!question || sending) return;
         sending = true;
@@ -169,7 +170,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const response = await fetch(CHAT_API_URL, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(prompt)
+                body: JSON.stringify(prompt),
+                signal: AbortSignal.timeout(20000)
             });
             if (!response.ok) throw new Error('Consulta no disponible.');
             const data = await response.json();
@@ -205,50 +207,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     let dictation = null;
 
-    function releaseMeter(session) {
-        cancelAnimationFrame(session.frame);
-        session.stream?.getTracks().forEach(track => track.stop());
-        session.audioContext?.close().catch(() => {});
-        chatPanel.style.removeProperty('--chat-voice-scale');
-    }
-
-    async function startMeter(session) {
-        if (!navigator.mediaDevices?.getUserMedia || !window.AudioContext || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        try {
-            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-            if (dictation !== session || session.stopping) {
-                stream.getTracks().forEach(track => track.stop());
-                return;
-            }
-            session.stream = stream;
-            const context = new AudioContext();
-            session.audioContext = context;
-            await context.resume();
-            if (dictation !== session || session.stopping) return;
-            const analyser = context.createAnalyser();
-            analyser.fftSize = 512;
-            context.createMediaStreamSource(stream).connect(analyser);
-            const samples = new Float32Array(analyser.fftSize);
-            let level = .66;
-            function draw() {
-                if (dictation !== session || session.stopping) return;
-                analyser.getFloatTimeDomainData(samples);
-                const rms = Math.sqrt(samples.reduce((total, sample) => total + sample * sample, 0) / samples.length);
-                level += (.66 + Math.min(rms * 9, 1.02) - level) * .28;
-                chatPanel.style.setProperty('--chat-voice-scale', level.toFixed(2));
-                session.frame = requestAnimationFrame(draw);
-            }
-            draw();
-        } catch (_) {
-            // El reconocimiento de voz puede seguir funcionando sin medidor.
-            if (dictation === session) releaseMeter(session);
-        }
-    }
+    if (microphone) microphone.hidden = !SpeechRecognition;
 
     function finishDictation(session, status = '') {
         if (dictation !== session) return;
         dictation = null;
-        releaseMeter(session);
+        clearTimeout(session.timer);
+        chatPanel.style.removeProperty('--chat-voice-scale');
         microphone.setAttribute('aria-pressed', 'false');
         microphone.setAttribute('aria-label', 'Dictar consulta');
         microphone.title = 'Dictar consulta';
@@ -266,53 +231,67 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         if (session.stopping) return;
         session.stopping = true;
-        session.stream?.getTracks().forEach(track => track.stop());
+        clearTimeout(session.timer);
+        session.timer = setTimeout(() => stopDictation(true), 2500);
         try { session.recognition.stop(); } catch (_) { finishDictation(session); }
     }
 
     microphone?.addEventListener('click', () => {
         if (dictation) { stopDictation(); return; }
-        if (!SpeechRecognition) {
-            dictationStatus.textContent = 'Tu navegador no ofrece dictado. Puedes usar el micrófono de tu teclado si está disponible.';
-            chatInputField.focus();
-            return;
-        }
+        if (!SpeechRecognition) return;
         const recognition = new SpeechRecognition();
         recognition.lang = 'es-PE';
         recognition.interimResults = true;
         recognition.continuous = true;
         const session = { recognition, draft: chatInputField.value.trimEnd(), stopping: false };
         dictation = session;
-        dictationStatus.textContent = 'Activando micrófono…';
+        dictationStatus.textContent = 'Activando…';
         microphone.setAttribute('aria-pressed', 'true');
         microphone.setAttribute('aria-label', 'Detener dictado');
         microphone.title = 'Detener dictado';
+
+        function expireDictation() {
+            finishDictation(session, 'Dictado sin respuesta');
+            try { recognition.abort(); } catch (_) {}
+        }
 
         recognition.onstart = () => {
             if (dictation !== session || session.stopping) return;
             dictationStatus.textContent = 'Escuchando…';
             chatPanel.classList.add('is-dictating');
-            startMeter(session);
+            clearTimeout(session.timer);
+            session.timer = setTimeout(expireDictation, 12000);
         };
+        function showVoiceActivity(scale) {
+            if (dictation === session && !session.stopping) chatPanel.style.setProperty('--chat-voice-scale', scale);
+        }
+        recognition.onspeechstart = () => showVoiceActivity('1.35');
+        recognition.onspeechend = () => showVoiceActivity('.66');
         recognition.onresult = event => {
             if (dictation !== session) return;
             const speech = Array.from(event.results, result => result[0]?.transcript?.trim()).filter(Boolean).join(' ');
+            if (!speech) return;
+            clearTimeout(session.timer);
             const parts = [session.draft, speech].filter(Boolean);
             chatInputField.value = parts.join(' ').slice(0, 1800);
         };
         recognition.onerror = event => {
             const status = {
-                'not-allowed': 'Permite el acceso al micrófono para dictar.',
-                'audio-capture': 'No se pudo acceder al micrófono.',
-                'no-speech': 'No se detectó voz. Vuelve a pulsar el micrófono.',
-                network: 'El dictado no pudo conectarse. Puedes escribir la consulta.'
+                'not-allowed': 'Micrófono sin permiso',
+                'audio-capture': 'Micrófono no disponible',
+                'no-speech': 'No se detectó voz',
+                network: 'Dictado sin conexión'
             };
-            finishDictation(session, event.error === 'aborted' ? '' : status[event.error] || 'El dictado no está disponible ahora.');
+            finishDictation(session, event.error === 'aborted' ? '' : status[event.error] || 'Dictado no disponible');
         };
         recognition.onend = () => finishDictation(session);
-        try { recognition.start(); } catch (_) { finishDictation(session, 'El dictado no está disponible ahora.'); }
+        session.timer = setTimeout(expireDictation, 12000);
+        try { recognition.start(); } catch (_) { finishDictation(session, 'Dictado no disponible'); }
     });
-    chatInputField.addEventListener('input', () => stopDictation(true));
+    chatInputField.addEventListener('input', () => {
+        stopDictation(true);
+        dictationStatus.textContent = '';
+    });
     chatToggle?.addEventListener('change', () => { if (!chatToggle.checked) stopDictation(true); });
     window.addEventListener('pagehide', () => stopDictation(true));
 

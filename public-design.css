@@ -1303,14 +1303,21 @@ html[data-lne-navigating]::before {
 .home-page .legal-chat-mic-btn[aria-pressed="true"] { background: #ecdce7; color: #704b5a; }
 .home-page .legal-chat-input-area { gap: 6px; }
 .home-page .legal-chat-input { min-width: 0; }
+.legal-chat-entry { position: relative; flex: 1; min-width: 0; display: flex; }
+.legal-chat-entry .legal-chat-input { width: 100%; min-width: 0; }
+.legal-chat-entry:has(.legal-chat-dictation-status:not(:empty)) .legal-chat-input { padding-inline-end: min(9rem, 52%); }
+.legal-chat-entry .legal-chat-input:placeholder-shown:has(+ .legal-chat-dictation-status:not(:empty))::placeholder { color: transparent; }
 .legal-chat-dictation-status {
-  margin: 0;
-  padding: 4px 16px 6px;
-  color: #3e5260;
-  background: #fffdf8;
-  font-size: .75rem;
+  position: absolute; inset-inline-end: 12px; top: 50%; transform: translateY(-50%);
+  margin: 0; max-width: 48%; color: #4e5964; font-size: .6875rem; line-height: 1.1;
+  text-align: end; pointer-events: none;
 }
-.legal-chat-dictation-status:empty { display: none; }
+.legal-chat-input:placeholder-shown + .legal-chat-dictation-status {
+  inset-inline: 16px; max-width: none; text-align: start; font-size: .875rem;
+}
+.legal-chat-dictation-status:empty, .legal-chat-mic-btn[hidden] { display: none; }
+.home-page:has(#legal-chat-toggle:checked) .orbital-stage *,
+.home-page:has(#legal-chat-toggle:checked) .orbital-stage::before { animation-play-state: paused; }
 .home-page .legal-chat-window.is-dictating .legal-chat-wave {
   transform: scaleY(var(--chat-voice-scale, .66));
   transform-origin: bottom;
