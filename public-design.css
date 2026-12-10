@@ -507,7 +507,7 @@
     background: transparent;
     box-shadow: none;
   }
-  #mobile-header-menu :is(.nav-trigger, .header-writer)[aria-current] {
+  #mobile-header-menu :is(.nav-trigger, .header-writer, .header-news)[aria-current] {
     border-radius: 7px;
     background: #e4eef0;
     color: #263c48;
@@ -865,10 +865,6 @@ body.home-page #app-content:not(:has(.home-hero)) {
   text-align: left;
 }
 .home-header #home-search .site-search-full:is(:hover, :focus-visible) { background: #f2e8eb; }
-.home-page .contenido-ley .articulo-contenedor-bloque {
-  content-visibility: auto;
-  contain-intrinsic-block-size: auto 120px;
-}
 
 .home-header .home-search-results .site-search-title {
   overflow: hidden;
@@ -955,9 +951,11 @@ body.home-page #app-content:not(:has(.home-hero)) {
 @media (min-width: 931px) {
   .home-header .home-nav :is(.nav-trigger, .header-news):is(:hover, :focus-visible, [aria-current]) {
     color: #233b4a;
-    background: #274e6810;
+    background: #d9e6e9;
     border-radius: 8px;
+    box-shadow: inset 0 0 0 1px #b8cdd4;
   }
+  .home-header .home-nav :is(.nav-trigger, .header-news)[aria-current] { font-weight: 600; }
 }
 .home-page .contenido-ley .articulo-contenedor-bloque { scroll-margin-top: 95px; }
 html[data-lne-navigating]::before {
@@ -981,13 +979,3 @@ html[data-lne-navigating]::before {
 .home-page .legal-chat-input { background: #f5f3ec; color: #203d4c; border-color: #d4dfe0; }
 .home-page .legal-chat-send-btn { background: #18374a; }
 .home-page .legal-chat-send-btn:disabled { opacity: .55; cursor: wait; }
-
-.home-page .contenido-ley [data-law-body] { min-height: 3rem; }
-.home-page .contenido-ley [data-law-body]:empty::before {
-  content: '';
-  display: block;
-  width: min(75%, 32rem);
-  height: 2px;
-  margin-top: .9rem;
-  background: #d4dfe0;
-}

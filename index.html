@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="legal-introduction.css?v=6">
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="/public-design.css?v=9">
+    <link rel="stylesheet" href="/public-design.css?v=10">
     <link rel="manifest" href="manifest.json">
 </head>
 
@@ -126,9 +126,9 @@
     <script src="normas.js?v=11" defer></script>
     <script src="formacion.js?v=2" defer></script>
     <script src="asistente.js?v=2.4" defer></script>
-    <script src="legal-visual-renderer.js?v=3" defer></script>
+    <script src="legal-visual-renderer.js?v=4" defer></script>
     <script src="legal-introduction-renderer.js?v=4" defer></script>
-    <script src="legislacion.js?v=10" defer></script>
+    <script src="legislacion.js?v=11" defer></script>
     <script src="legislacion-explorer.js?v=3" defer></script>
     <script src="/summary-public-frame.js?v=20261030-sharp-3" defer></script>
     <script src="formacion-ui.js?v=20261206-2" defer></script>
@@ -141,7 +141,7 @@
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('/sw.js?v=37')
+                navigator.serviceWorker.register('/sw.js?v=38')
                     .then(registration => {
                         console.log('Service Worker registrado con éxito:', registration.scope);
                     })

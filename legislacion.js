@@ -137,22 +137,33 @@
         container.innerHTML = htmlFinal;
     }
 
+    let jumpId = 0;
+    function scrollToArticle(article) {
+        const id = ++jumpId;
+        const heading = article.querySelector('.articulo-num') || article;
+        const topBar = document.querySelector('.home-header, .site-header');
+
+        function align() {
+            if (id !== jumpId || !article.isConnected || !article.classList.contains('articulo-resaltado-temporal')) return;
+            const headerEdge = Math.max(0, topBar?.getBoundingClientRect().bottom || 0);
+            const distance = heading.getBoundingClientRect().top - headerEdge - 22;
+            if (Math.abs(distance) > 2) window.scrollBy({ top: distance, behavior: 'instant' });
+        }
+        align();
+        requestAnimationFrame(() => {
+            align();
+            requestAnimationFrame(align);
+        });
+    }
+
     function scrollToRequestedArticle(container) {
-        const articleNumber = new URLSearchParams(window.location.search).get('art');
-        if (!articleNumber) return;
-
-        const normalizedNumber = articleNumber.toLowerCase();
-        const target = Array.from(container.querySelectorAll('.articulo-contenedor-bloque'))
-            .find(article => article.dataset.num === normalizedNumber);
-
-        if (!target) return;
-
-        target.classList.add('articulo-resaltado-temporal');
-        setTimeout(() => {
-            if (target.isConnected) {
-                target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            }
-        }, 400);
+        const number = new URLSearchParams(window.location.search).get('art')?.trim().toLowerCase();
+        if (!number) return;
+        const article = [...container.querySelectorAll('.articulo-contenedor-bloque[data-num]')]
+            .find(candidate => candidate.dataset.num === number);
+        if (!article) return;
+        article.classList.add('articulo-resaltado-temporal');
+        scrollToArticle(article);
     }
 
     function createLocalMarker(container) {
@@ -250,80 +261,7 @@
       restart();
     }
 
-    function mountProgressiveReader(container, slug) {
-        const deferred = [...container.querySelectorAll('[data-law-body]')];
-        const chunks = new Map();
-        const observer = new IntersectionObserver(entries => {
-            for (const entry of entries) if (entry.isIntersecting) load(entry.target);
-        }, { rootMargin: '550px 0px' });
-
-        function fill(node, html) {
-            if (!chunks.has(node)) return;
-            if (typeof html === 'string') node.innerHTML = html;
-            else node.textContent = 'El texto de este artículo ya no está disponible.';
-            node.removeAttribute('data-law-body');
-            observer.unobserve(node);
-            chunks.delete(node);
-        }
-
-        function load(body) {
-            const chunk = chunks.get(body);
-            if (!chunk || !container.isConnected) return Promise.resolve();
-            if (chunk.pending) return chunk.pending;
-            const nodes = chunk.nodes.filter(node => chunks.has(node));
-            const query = new URLSearchParams({ n: nodes.map(node => node.dataset.lawBody).join(',') });
-            chunk.pending = fetch('/api/public/reader/' + encodeURIComponent(slug) + '?' + query)
-                .then(response => {
-                    if (!response.ok) throw new Error('Bloque no disponible.');
-                    return response.json();
-                })
-                .then(entries => {
-                    const values = new Map(entries);
-                    for (const node of nodes) fill(node, values.get(node.dataset.lawBody));
-                })
-                .catch(() => {
-                    for (const node of nodes) {
-                        if (!chunks.has(node)) continue;
-                        const retry = document.createElement('button');
-                        retry.type = 'button';
-                        retry.textContent = 'Reintentar carga';
-                        retry.addEventListener('click', () => load(node), { once: true });
-                        node.replaceChildren(retry);
-                    }
-                })
-                .finally(() => { chunk.pending = null; });
-            return chunk.pending;
-        }
-
-        for (let start = 0; start < deferred.length; start += 24) {
-            const chunk = { nodes: deferred.slice(start, start + 24) };
-            for (const node of chunk.nodes) {
-                chunks.set(node, chunk);
-                observer.observe(node);
-            }
-        }
-        document.addEventListener('lne:navigate', () => observer.disconnect(), { once: true });
-
-        async function loadAll() {
-            if (!chunks.size) return;
-            const url = new URL(location.pathname, location.origin);
-            url.searchParams.set('lectura', 'completa');
-            const response = await fetch(url, { cache: 'no-store' });
-            if (!response.ok) throw new Error('Lectura no disponible.');
-            const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
-            const selector = '.articulo-contenedor-bloque > .articulo-texto';
-            const originals = [...doc.querySelectorAll('#contenedor-leyes ' + selector)];
-            const current = [...container.querySelectorAll(selector)];
-            if (originals.length !== current.length || current.some((node, index) =>
-                originals[index].parentElement.dataset.num !== node.parentElement.dataset.num)) {
-                throw new Error('La norma fue actualizada.');
-            }
-            for (let index = 0; index < current.length; index++) fill(current[index], originals[index].innerHTML);
-        }
-        return { load, loadAll };
-    }
-
-    function initializeSearch(container, reader) {
+    function initializeSearch(container) {
         const input = document.getElementById('inputBuscadorFlotante');
         const counter = document.getElementById('contadorMatches');
         const previousButton = document.getElementById('btnNavegarArriba');
@@ -354,7 +292,7 @@
         let selected;
         let searchedValue;
         let hasTextMarks = false;
-        const nextFrame = callback => requestAnimationFrame(() => requestAnimationFrame(callback));
+
 
         function resetMark() {
             if (hasTextMarks) markInstance.unmark();
@@ -372,17 +310,12 @@
 
             selected?.classList.remove('resaltado-activo', 'articulo-resaltado-temporal');
             selected = results[currentIndex];
-            const target = selected;
-            const article = target.matches('[data-num]');
-            target.classList.add(article ? 'articulo-resaltado-temporal' : 'resaltado-activo');
-            target.scrollIntoView({ behavior: 'instant', block: article ? 'start' : 'center' });
-            if (article) {
-                const settle = () => nextFrame(() => {
-                    if (selected === target && target.isConnected) target.scrollIntoView({ behavior: 'instant', block: 'start' });
-                });
-                settle();
-                const body = target.querySelector('[data-law-body]');
-                if (body) reader?.load(body).then(settle);
+            if (selected.matches('[data-num]')) {
+                selected.classList.add('articulo-resaltado-temporal');
+                scrollToArticle(selected);
+            } else {
+                selected.classList.add('resaltado-activo');
+                selected.scrollIntoView({ behavior: 'instant', block: 'center' });
             }
             counter.textContent = `${currentIndex + 1} de ${totalMatches}`;
         }
@@ -418,15 +351,6 @@
             }
 
             if (searchText !== '' && (searchText.length >= 3 || !Number.isNaN(Number(searchText)))) {
-                if (reader) {
-                    counter.textContent = 'Buscando…';
-                    try { await reader.loadAll(); }
-                    catch (_) {
-                        if (input.value.trim() === searchText) counter.textContent = 'Reintenta';
-                        return;
-                    }
-                    if (!container.isConnected || input.value.trim() !== searchText) return;
-                }
                 hasTextMarks = true;
                 markInstance.mark(searchText, {
                     done() {
@@ -495,8 +419,7 @@
 
         if (hydrate) {
             scrollToRequestedArticle(articlesMount);
-            const reader = articlesMount.querySelector('[data-law-body]') ? mountProgressiveReader(articlesMount, norma.slug) : null;
-            initializeSearch(articlesMount, reader);
+            initializeSearch(articlesMount);
             return;
         }
         window.LNEIntroductionRenderer.render(introMount, norma);

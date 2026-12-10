@@ -49,7 +49,7 @@
                 htmlFinal += `
                     <div class="articulo-contenedor-bloque" data-num="${String(article.numero).toLowerCase()}" style="margin-bottom: 30px; padding: 12px; border-radius: 6px; transition: background-color 0.8s ease;">
                         ${articleHeading}
-                        <div class="articulo-texto"${article.deferredBody ? ' data-law-body="' + article.deferredBody + '"' : ''}>${article.deferredBody ? '' : article.texto}</div>
+                        <div class="articulo-texto">${article.texto}</div>
                         ${divider}
                     </div>
                 `;
