@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="legal-introduction.css?v=6">
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="/public-design.css?v=17">
+    <link rel="stylesheet" href="/public-design.css?v=18">
     <link rel="manifest" href="manifest.json">
 </head>
 
@@ -81,7 +81,6 @@
     <!-- Botón Flotante Circular -->
     <label for="legal-chat-toggle" class="legal-chat-btn">
         <img class="chat-icon-main chat-launcher-symbol" src="/assets/imagenes/bot.png" alt="" width="36" height="36">
-        <span class="legal-chat-tag" aria-hidden="true">IA</span>
         <span class="legal-chat-caption" aria-hidden="true">Asistente IA</span>
     </label>
 
@@ -89,6 +88,7 @@
     <div class="legal-chat-window">
         <!-- Cabecera -->
         <div class="legal-chat-header">
+            <span class="legal-chat-wave" aria-hidden="true"></span>
             <div class="legal-chat-header-info">
                 <div>
                     <h3>Asistente IA - La Norma Express</h3>
@@ -139,7 +139,7 @@
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('/sw.js?v=46')
+                navigator.serviceWorker.register('/sw.js?v=47')
                     .then(registration => {
                         console.log('Service Worker registrado con éxito:', registration.scope);
                     })

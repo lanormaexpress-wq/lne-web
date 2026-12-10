@@ -1072,8 +1072,8 @@ html[data-lne-navigating]::before {
       box-shadow .36s var(--ai-ease);
   animation: none;
 }
-.home-page :is(.legal-chat-btn, .legal-chat-header)::before,
-.home-page :is(.legal-chat-btn, .legal-chat-header)::after {
+.home-page .legal-chat-btn::before,
+.home-page .legal-chat-btn::after {
   content: '';
   position: absolute;
   z-index: -1;
@@ -1081,12 +1081,12 @@ html[data-lne-navigating]::before {
   pointer-events: none;
   filter: blur(8px);
 }
-.home-page :is(.legal-chat-btn, .legal-chat-header)::before {
+.home-page .legal-chat-btn::before {
   inset: 0 auto -8% -12%;
   background: radial-gradient(ellipse, #54b9eecc, #70c6f295 35%, transparent 72%);
   animation: lne-ai-celeste 5.6s ease-in-out infinite;
 }
-.home-page :is(.legal-chat-btn, .legal-chat-header)::after {
+.home-page .legal-chat-btn::after {
   inset: 2% -14% -9% auto;
   background: radial-gradient(ellipse, #a778d6bb, #b580b582 37%, transparent 72%);
   animation: lne-ai-morado 5.6s ease-in-out infinite;
@@ -1181,14 +1181,24 @@ html[data-lne-navigating]::before {
   padding-bottom: 20px;
   background: linear-gradient(180deg, #fff 45%, var(--chat-paper));
 }
-.home-page .legal-chat-header::before,
-.home-page .legal-chat-header::after {
-  filter: blur(12px);
-  mask-image: linear-gradient(transparent, #000 20% 68%, transparent);
-  animation-play-state: paused;
+.legal-chat-wave {
+  position: absolute;
+  z-index: -1;
+  inset: 12px -8px -8px;
+  pointer-events: none;
+  filter: blur(5px);
+  mask-image: linear-gradient(transparent, #000 23% 77%, transparent);
 }
-.home-page .legal-chat-checkbox:checked ~ .legal-chat-window .legal-chat-header::before,
-.home-page .legal-chat-checkbox:checked ~ .legal-chat-window .legal-chat-header::after {
+.legal-chat-wave::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(102deg, #92c6e3 0%, #7dbde4 28%, #c5a8db 63%, #a47cc2 100%);
+  opacity: .76;
+  clip-path: polygon(0 63%, 7% 57%, 14% 62%, 21% 54%, 28% 64%, 35% 42%, 42% 60%, 49% 29%, 56% 60%, 63% 48%, 70% 65%, 77% 54%, 84% 63%, 91% 57%, 100% 63%, 100% 100%, 0 100%);
+  animation: lne-ai-wave 5.6s ease-in-out infinite paused;
+}
+.home-page .legal-chat-checkbox:checked ~ .legal-chat-window .legal-chat-wave::before {
   animation-play-state: running;
 }
 .home-page .legal-chat-messages { background: var(--chat-paper); }
@@ -1201,12 +1211,10 @@ html[data-lne-navigating]::before {
   outline: 2px solid #466880;
   outline-offset: 2px;
 }
-.home-page .legal-chat-window:has(.dot-typing) .legal-chat-header::before,
-.home-page .legal-chat-window:has(.dot-typing) .legal-chat-header::after {
-  animation-duration: 4s;
+.home-page .legal-chat-window:has(.dot-typing, .legal-chat-input:not(:placeholder-shown)) .legal-chat-wave::before {
+  animation-duration: 2.8s;
+  opacity: .9;
 }
-.legal-chat-close-btn svg, .legal-chat-send-btn svg { width: 18px; height: 18px; }
-
 @keyframes lne-ai-celeste {
   0%, 100% { transform: translate3d(-4%, -18%, 0) scale(.96); }
   50% { transform: translate3d(69%, 23%, 0) scale(1.25); }
@@ -1215,21 +1223,19 @@ html[data-lne-navigating]::before {
   0%, 100% { transform: translate3d(8%, 18%, 0) scale(1.13); }
   50% { transform: translate3d(-71%, -20%, 0) scale(.92); }
 }
-.legal-chat-tag {
-  position: absolute;
-  right: 4px;
-  bottom: 3px;
-  padding: 2px 4px;
-  border-radius: 999px;
-  color: var(--chat-ink);
-  background: #fff;
-  box-shadow: 0 1px 4px #16324324;
-  font: 700 8px/1 system-ui, sans-serif;
-  pointer-events: none;
-}
-.home-page .legal-chat-checkbox:focus-visible + .legal-chat-btn .legal-chat-tag { visibility: hidden; }
-@media (hover: hover) {
-  .legal-chat-btn:hover .legal-chat-tag { visibility: hidden; }
+@keyframes lne-ai-wave {
+  0%, 100% {
+    clip-path: polygon(0 63%, 7% 57%, 14% 62%, 21% 54%, 28% 64%, 35% 42%, 42% 60%, 49% 29%, 56% 60%, 63% 48%, 70% 65%, 77% 54%, 84% 63%, 91% 57%, 100% 63%, 100% 100%, 0 100%);
+  }
+  25% {
+    clip-path: polygon(0 62%, 7% 65%, 14% 44%, 21% 63%, 28% 28%, 35% 65%, 42% 40%, 49% 64%, 56% 49%, 63% 59%, 70% 37%, 77% 63%, 84% 54%, 91% 64%, 100% 61%, 100% 100%, 0 100%);
+  }
+  50% {
+    clip-path: polygon(0 63%, 7% 58%, 14% 63%, 21% 41%, 28% 65%, 35% 59%, 42% 34%, 49% 64%, 56% 24%, 63% 61%, 70% 44%, 77% 60%, 84% 48%, 91% 62%, 100% 63%, 100% 100%, 0 100%);
+  }
+  75% {
+    clip-path: polygon(0 64%, 7% 63%, 14% 54%, 21% 64%, 28% 48%, 35% 60%, 42% 50%, 49% 65%, 56% 42%, 63% 57%, 70% 29%, 77% 66%, 84% 38%, 91% 59%, 100% 64%, 100% 100%, 0 100%);
+  }
 }
 @keyframes lne-ai-status {
   0%, 100% { opacity: .82; transform: scale(.88); }
@@ -1239,7 +1245,8 @@ html[data-lne-navigating]::before {
   .home-header.library-open .home-header-inner,
   .home-page .legal-chat-checkbox + .legal-chat-btn,
   .legal-chat-caption { transition: none; }
-  .home-page :is(.legal-chat-btn, .legal-chat-header)::before,
-  .home-page :is(.legal-chat-btn, .legal-chat-header)::after,
+  .home-page .legal-chat-btn::before,
+  .home-page .legal-chat-btn::after,
+  .legal-chat-wave::before,
   .legal-chat-caption::before { animation: none; }
 }
