@@ -1316,8 +1316,6 @@ html[data-lne-navigating]::before {
   inset-inline: 16px; max-width: none; text-align: start; font-size: .875rem;
 }
 .legal-chat-dictation-status:empty, .legal-chat-mic-btn[hidden] { display: none; }
-.home-page:has(#legal-chat-toggle:checked) .orbital-stage *,
-.home-page:has(#legal-chat-toggle:checked) .orbital-stage::before { animation-play-state: paused; }
 .home-page .legal-chat-window.is-dictating .legal-chat-wave {
   transform: scaleY(var(--chat-voice-scale, .66));
   transform-origin: bottom;

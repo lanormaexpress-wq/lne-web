@@ -506,9 +506,6 @@ app.use(express.static(__dirname));
 const legalChat = require('./lib/legal-chat');
 app.post('/api/chat', async (req, res) => {
     const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey) {
-        return res.status(500).json({ error: 'La clave de API de Gemini no está configurada en el servidor.' });
-    }
 
     const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${legalChat.model}:generateContent`;
 
@@ -516,8 +513,10 @@ app.post('/api/chat', async (req, res) => {
         const legacy = req.body?.contents?.[0]?.parts?.[0]?.text;
         const input = req.body?.question || typeof legacy !== 'string'
             ? req.body : { question: legacy.split('PREGUNTA DEL USUARIO:\n').at(-1) };
-        const prompt = await legalChat.buildRequest(input, dublyoPool);
+        const prompt = await legalChat.buildRequest(input, dublyoPool, publicSeo.bundledLegalArticles);
         if (!prompt) return res.status(400).json({ error: 'Escribe una consulta.' });
+        if (prompt.directAnswer) return res.json({ candidates: [{ content: { parts: [{ text: prompt.directAnswer }] } }] });
+        if (!apiKey) return res.status(500).json({ error: 'El asistente no está configurado.' });
         const response = await fetch(geminiUrl, {
             method: 'POST',
             headers: {
@@ -534,6 +533,11 @@ app.post('/api/chat', async (req, res) => {
         }
 
         const data = await response.json();
+        for (const candidate of data.candidates || []) {
+            for (const part of candidate.content?.parts || []) {
+                if (!part.thought && typeof part.text === 'string') part.text = legalChat.cleanAnswer(part.text);
+            }
+        }
         res.json(data);
 
     } catch (error) {
