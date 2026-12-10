@@ -465,7 +465,7 @@
             if (event.key === 'Escape' && modal.classList.contains('active')) closeTopicModal(modal, course);
         }, { signal });
 
-        if (!initialTopics) content.innerHTML = '<div class="formacion-course-loading"><i class="fa-solid fa-circle-notch fa-spin fa-2x"></i></div>';
+        if (!initialTopics) content.innerHTML = '<p class="public-content-status" role="status">Cargando los materiales del curso…</p>';
 
         try {
             const topics = initialTopics || await loadCourseTopics(course);

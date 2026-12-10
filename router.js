@@ -1,5 +1,6 @@
 document.addEventListener('DOMContentLoaded', async () => {
     let activeNavigation = 0;
+    let pageRequest;
     const setNavigating = active => document.documentElement.toggleAttribute('data-lne-navigating', active);
     window.addEventListener('pageshow', () => setNavigating(false));
     document.addEventListener('click', event => {
@@ -48,8 +49,39 @@ document.addEventListener('DOMContentLoaded', async () => {
         return { pageName, norma: null, course: null, area: null, canonicalUrl: cleanPath };
     }
 
+    let intentTimer;
+    let prefetched;
+
+    async function requestPage(path, signal) {
+        const response = await fetch(path, { signal, cache: 'no-store' });
+        if (!response.ok && !response.headers.get('content-type')?.includes('text/html')) throw new Error('Página no disponible');
+        return response.text();
+    }
+
+    function preparePage(event) {
+        if (!initialPage || navigator.connection?.saveData || event.pointerType === 'touch') return;
+        const link = event.target.closest('a[href]');
+        if (!link || link.target === '_blank' || link.origin !== location.origin) return;
+        if (link.pathname === location.pathname || /\/(?:articulo|resumen|tema)\//.test(link.pathname)) return;
+        if (!/^\/(?:legislacion|formacion)\/[a-z0-9-]+$/i.test(link.pathname)) return;
+        const path = link.pathname + link.search;
+        if (prefetched?.path === path && Date.now() - prefetched.started < 5000) return;
+        clearTimeout(intentTimer);
+        intentTimer = setTimeout(() => {
+            if (!link.isConnected || !link.matches(':hover, :focus-visible') || pageRequest) return;
+            prefetched?.controller.abort();
+            const controller = new AbortController();
+            const promise = requestPage(path, controller.signal).catch(() => null);
+            prefetched = { path, controller, promise, started: Date.now() };
+        }, 120);
+    }
+    document.addEventListener('pointerover', preparePage);
+    document.addEventListener('focusin', preparePage);
+
     function navigate(targetPath) {
         const targetUrl = new URL(targetPath, document.baseURI);
+        pageRequest?.abort();
+        pageRequest = null;
         const route = resolvePage(targetUrl.pathname);
         // Standalone legal/material URLs have real server content and status.
         if (/\/(?:articulo|tema|resumen)\//.test(targetUrl.pathname)
@@ -63,6 +95,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const sameCourse = route.course && window.location.pathname === route.course.route && window.LNEActiveCourseTopics && document.getElementById('formacion-course-content');
         history.pushState(null, '', destination);
         if (sameCourse) {
+            setNavigating(false);
             window.LNEFormacionUI.mountCourse({ topics: window.LNEActiveCourseTopics });
             return;
         }
@@ -186,6 +219,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Cargar contenido de la página de forma dinámica
     function loadPage(pathName) {
         const navigationId = ++activeNavigation;
+        pageRequest?.abort();
+        const request = new AbortController();
+        pageRequest = request;
         setNavigating(true);
         document.documentElement.dataset.lneDocument = 'false';
 
@@ -213,11 +249,19 @@ document.addEventListener('DOMContentLoaded', async () => {
         // The offline shell still uses its existing cached fragments.
         const serverPage = Boolean(initialPage);
         if (!serverPage) window.LNESEO?.update(pathName);
-        fetch(serverPage ? pathName : pageUrl, serverPage ? { cache: 'no-store' } : undefined)
-            .then(response => {
-                if (!response.ok && !serverPage) throw new Error('Página no encontrada');
+        const warmedPath = pathName.split('#')[0];
+        clearTimeout(intentTimer);
+        const warmed = serverPage && prefetched?.path === warmedPath && Date.now() - prefetched.started < 5000 ? prefetched : null;
+        if (warmed) request.signal.addEventListener('abort', () => warmed.controller.abort(), { once: true });
+        else prefetched?.controller.abort();
+        prefetched = null;
+        const pageContent = serverPage
+            ? (warmed ? warmed.promise.then(html => html ?? requestPage(pathName, request.signal)) : requestPage(pathName, request.signal))
+            : fetch(pageUrl, { signal: request.signal }).then(response => {
+                if (!response.ok) throw new Error('Página no encontrada');
                 return response.text();
-            })
+            });
+        pageContent
             .then(html => {
                 if (navigationId !== activeNavigation) return;
 
@@ -249,7 +293,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 }, navigationId);
             })
             .catch(err => {
-                if (navigationId !== activeNavigation) return;
+                if (navigationId !== activeNavigation || err.name === 'AbortError') return;
 
                 console.error('Error cargando la página:', err);
                 appContent.innerHTML = `
@@ -260,7 +304,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                     </div>`;
                 bindLinks();
             }).finally(() => {
-                if (navigationId === activeNavigation) setNavigating(false);
+                if (pageRequest === request) {
+                    pageRequest = null;
+                    setNavigating(false);
+                }
             });
     }
 

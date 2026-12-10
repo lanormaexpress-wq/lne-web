@@ -979,3 +979,32 @@ html[data-lne-navigating]::before {
 .home-page .legal-chat-input { background: #f5f3ec; color: #203d4c; border-color: #d4dfe0; }
 .home-page .legal-chat-send-btn { background: #18374a; }
 .home-page .legal-chat-send-btn:disabled { opacity: .55; cursor: wait; }
+
+.home-page .home-header .home-nav .header-news {
+  padding: 9px 15px;
+  min-height: 40px;
+  justify-content: center;
+  text-decoration: none;
+}
+.home-page .home-header .home-nav .header-news:is(:hover, :focus-visible, [aria-current]) {
+  text-decoration: none;
+}
+.home-page :is(#norma-introduccion, #contenedor-leyes) mark.law-search-match {
+  background-color: #fff08a !important;
+  color: #192b36 !important;
+}
+.home-page :is(#norma-introduccion, #contenedor-leyes) mark.law-search-match.resaltado-activo {
+  background-color: #ffda51 !important;
+  outline: 1px solid #9e7318;
+}
+
+.public-content-status {
+  margin: 18px auto 24px;
+  padding: 14px 16px;
+  max-width: min(100% - 32px, 64rem);
+  border: 1px solid #c9d4d5;
+  border-radius: 10px;
+  background: #fffdf8;
+  color: #274859;
+  font-size: .95rem;
+}

@@ -463,6 +463,9 @@ if (dublyoPool) {
     app.use('/api/news', news);
     app.use('/admin/api/news', news);
     const newsHtml = fs.readFileSync(path.join(__dirname,'pages/noticias.html'),'utf8');
+    const escapeNews = value => String(value ?? '').replace(/[&<>"']/g, char =>
+        ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+    const emptyNews = '<p class="public-content-status" role="status">Cargando noticias…</p>';
     app.get(['/noticias', '/noticias/:slug([a-z0-9-]+)'], async (req,res) => {
         const slug = req.params.slug;
         let data, cover, html = newsHtml;
@@ -482,6 +485,13 @@ if (dublyoPool) {
             if (data) html += `<script id="lne-news-data" type="application/json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
         } catch (_) {
             // The client handles missing stories and offers a retry for temporary API errors.
+        }
+        const lead = data?.document ? data : data?.articles?.[0];
+        if (lead?.document?.title) {
+            const title = escapeNews(lead.document.title);
+            const heading = slug ? title : `<a href="/noticias/${encodeURIComponent(lead.slug)}">${title}</a>`;
+            const excerpt = escapeNews(String(lead.document.summary || lead.document.introduction || '').replace(/<[^>]*>/g, '').slice(0, 320));
+            html = html.replace(emptyNews, () => `<section class="public-news-initial"><h1>${heading}</h1>${excerpt ? `<p>${excerpt}</p>` : ''}</section>`);
         }
         const page = { url:req.path, title:'Noticias — La Norma Express', description:'Actualidad jurídica de La Norma Express.', status:200, index:true, standalone:true, html };
         if (cover) res.set('Link', `<${cover}>; rel=preload; as=image; fetchpriority=high`);

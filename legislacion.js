@@ -166,51 +166,76 @@
         scrollToArticle(article);
     }
 
-    function createLocalMarker(container) {
-        return {
-            unmark() {
-                container.querySelectorAll('mark').forEach(mark => {
-                    mark.replaceWith(document.createTextNode(mark.textContent));
-                });
-                container.normalize();
-            },
-            mark(searchText, { done }) {
-                const escapedSearchText = searchText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-                const matcher = new RegExp(escapedSearchText, 'gi');
-                const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, {
-                    acceptNode(node) {
-                        matcher.lastIndex = 0;
-                        return node.parentElement?.closest('mark, script, style') || !matcher.test(node.nodeValue)
-                            ? NodeFilter.FILTER_REJECT
-                            : NodeFilter.FILTER_ACCEPT;
-                    }
-                });
-                const textNodes = [];
-                let node;
-
-                while ((node = walker.nextNode())) textNodes.push(node);
-
-                textNodes.forEach(textNode => {
-                    const fragment = document.createDocumentFragment();
-                    const text = textNode.nodeValue;
-                    let cursor = 0;
-                    let match;
-
-                    matcher.lastIndex = 0;
-                    while ((match = matcher.exec(text))) {
-                        fragment.append(document.createTextNode(text.slice(cursor, match.index)));
-                        const mark = document.createElement('mark');
-                        mark.textContent = match[0];
-                        fragment.append(mark);
-                        cursor = match.index + match[0].length;
-                    }
-                    fragment.append(document.createTextNode(text.slice(cursor)));
-                    textNode.replaceWith(fragment);
-                });
-
-                done();
+    function findTextMatches(root, query) {
+        const vowels = { a:'aáàâä', e:'eéèêë', i:'iíìîï', o:'oóòôö', u:'uúùûü' };
+        const folded = query.toLowerCase().normalize('NFD').replace(/[\u0300\u0301\u0302\u0308]/g, '').normalize('NFC');
+        const pattern = [...folded].map(char => {
+            if (vowels[char]) return '[' + vowels[char] + '][\\u0300\\u0301\\u0302\\u0308]*';
+            if (char === 'ñ') return '(?:ñ|n\\u0303)';
+            if (/\s/u.test(char)) return '\\s+';
+            return char.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        }).join('');
+        const matcher = new RegExp(pattern, 'giu');
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+            acceptNode(node) {
+                return !node.nodeValue || node.parentElement.closest('script, style, template, [hidden], .contenedor-buscador-flotante')
+                    ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
             }
-        };
+        });
+        const results = [];
+        const blockSelector = 'p, div, li, dt, dd, th, td, h1, h2, h3, h4, h5, h6, pre, .articulo-num';
+        let nodes = [], block;
+        function searchBlock() {
+            if (!nodes.length) return;
+            const content = nodes.map(node => node.nodeValue).join('');
+            matcher.lastIndex = 0;
+            const edits = new Map();
+            let nodeIndex = 0, offset = 0, match;
+            while ((match = matcher.exec(content))) {
+                const end = match.index + match[0].length;
+                const parts = [];
+                while (nodeIndex < nodes.length && offset + nodes[nodeIndex].length <= match.index) {
+                    offset += nodes[nodeIndex++].length;
+                }
+                let index = nodeIndex, start = offset;
+                while (index < nodes.length && start < end) {
+                    const node = nodes[index++];
+                    const mark = document.createElement('mark');
+                    mark.className = 'law-search-match';
+                    if (!edits.has(node)) edits.set(node, []);
+                    edits.get(node).push({ from: Math.max(0, match.index - start), to: Math.min(node.length, end - start), mark });
+                    parts.push(mark);
+                    start += node.length;
+                }
+                results.push(parts);
+            }
+            for (const [node, ranges] of edits) {
+                const output = document.createDocumentFragment();
+                const source = node.nodeValue;
+                let cursor = 0;
+                for (const {from, to, mark} of ranges) {
+                    if (from > cursor) output.append(source.slice(cursor, from));
+                    mark.textContent = source.slice(from, to);
+                    output.append(mark);
+                    cursor = to;
+                }
+                if (cursor < source.length) output.append(source.slice(cursor));
+                node.replaceWith(output);
+            }
+            nodes = [];
+        }
+
+        // Gather the text before inserting marks so the walker visits only the original nodes.
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            const parent = node.parentElement.closest(blockSelector);
+            if (parent !== block) {
+                searchBlock();
+                block = parent;
+            }
+            nodes.push(node);
+        }
+        searchBlock();
+        return results;
     }
 
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -269,101 +294,58 @@
 
         if (!input || !counter || !previousButton || !nextButton) return;
 
-        const byNumber = new Map();
-        for (const article of container.querySelectorAll('.articulo-contenedor-bloque[data-num]')) {
-            if (!article.querySelector('.articulo-num')) continue;
-            const number = article.dataset.num.toUpperCase().trim();
-            if (!byNumber.has(number)) byNumber.set(number, []);
-            byNumber.get(number).push(article);
-        }
-        const numbers = [...byNumber.keys()];
+        const numbers = [...new Set([...container.querySelectorAll('[data-num]')]
+            .map(article => article.dataset.num.trim().toUpperCase()))];
         const roman = numbers.filter(number => /^[IVXLCDM]{1,4}$/.test(number));
         const arabic = numbers.filter(number => /^\d{1,4}$/.test(number));
         const examples = [...new Set([...roman.slice(0, 2), ...arabic.slice(0, 3), ...arabic, ...roman])]
             .slice(0, 5).map(number => 'Artículo ' + number);
         animatePlaceholder(input, ['Busca tu artículo…', ...(examples.length ? examples : ['Artículo 1', 'Artículo 2'])]);
 
-        const markInstance = typeof window.Mark === 'function'
-            ? new window.Mark(container)
-            : createLocalMarker(container);
+        const ranges = [document.getElementById('norma-introduccion'), container].filter(Boolean);
         let results = [];
         let currentIndex = -1;
-        let searchTimeout = null;
-        let selected;
+        let searchTimeout;
         let searchedValue;
-        let hasTextMarks = false;
-
 
         function resetMark() {
-            if (hasTextMarks) markInstance.unmark();
-            hasTextMarks = false;
-            selected?.classList.remove('resaltado-activo', 'articulo-resaltado-temporal');
-            selected = null;
+            const parents = new Set();
+            for (const parts of results) for (const mark of parts) {
+                if (!mark.parentNode) continue;
+                parents.add(mark.parentNode);
+                mark.replaceWith(document.createTextNode(mark.textContent));
+            }
+            parents.forEach(parent => parent.normalize());
             results = [];
             currentIndex = -1;
             counter.textContent = '';
         }
 
-        function scrollAndHighlight() {
-            const totalMatches = results.length;
-            if (totalMatches === 0) return;
-
-            selected?.classList.remove('resaltado-activo', 'articulo-resaltado-temporal');
-            selected = results[currentIndex];
-            if (selected.matches('[data-num]')) {
-                selected.classList.add('articulo-resaltado-temporal');
-                scrollToArticle(selected);
-            } else {
-                selected.classList.add('resaltado-activo');
-                selected.scrollIntoView({ behavior: 'instant', block: 'center' });
-            }
-            counter.textContent = `${currentIndex + 1} de ${totalMatches}`;
+        function navigateTo(index) {
+            if (!results.length) return;
+            results[currentIndex]?.forEach(mark => mark.classList.remove('resaltado-activo'));
+            currentIndex = (index + results.length) % results.length;
+            const selected = results[currentIndex];
+            selected.forEach(mark => mark.classList.add('resaltado-activo'));
+            selected[0].scrollIntoView({ behavior: 'instant', block: 'center' });
+            counter.textContent = `${currentIndex + 1} de ${results.length}`;
         }
 
-        function navigateResults(direction) {
-            const totalMatches = results.length;
-            if (totalMatches === 0) return;
-
-            if (direction === 'abajo') {
-                currentIndex = currentIndex < totalMatches - 1 ? currentIndex + 1 : 0;
-            } else {
-                currentIndex = currentIndex > 0 ? currentIndex - 1 : totalMatches - 1;
-            }
-            scrollAndHighlight();
-        }
-
-        async function executeSearch() {
+        function executeSearch() {
             resetMark();
-            const searchText = input.value.trim();
-            searchedValue = searchText;
-            const reference = searchText.match(/^(?:art(?:[íi]culo)?\.?\s+(?:n\.?\s*[°ºo]?\s*)?)?(\d+(?:\s*[-.]\s*[a-z0-9]+)*(?:\s*#\d+)?|[ivxlcdm]{1,8})[.°º]?$/i);
-            const romanNumber = /^(?=[IVXLCDM]+$)M{0,4}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$/;
-            if (reference && (/\d/.test(reference[1]) || romanNumber.test(reference[1].toUpperCase()))) {
-                const number = reference[1].toUpperCase().replace(/\s+/g, '');
-                const [base, occurrence] = number.split('#');
-                const candidates = byNumber.get(number) || byNumber.get(base) || [];
-                results = occurrence && !byNumber.has(number) ? candidates.slice(Number(occurrence) - 1, Number(occurrence)) : candidates;
-                if (results.length) {
-                    currentIndex = 0;
-                    scrollAndHighlight();
-                } else counter.textContent = 'Sin resultados';
+            const query = input.value.trim().replace(/\s+/g, ' ');
+            searchedValue = input.value.trim();
+            const characters = [...query.normalize('NFC')].filter(char => /[\p{L}\p{N}]/u.test(char));
+            if (!/^\d+$/.test(query) && characters.length < 3) return;
+            results = ranges.flatMap(root => findTextMatches(root, query));
+            if (!results.length) {
+                counter.textContent = 'Sin resultados';
                 return;
             }
-
-            if (searchText !== '' && (searchText.length >= 3 || !Number.isNaN(Number(searchText)))) {
-                hasTextMarks = true;
-                markInstance.mark(searchText, {
-                    done() {
-                        results = Array.from(container.querySelectorAll('mark'));
-                        if (results.length > 0) {
-                            currentIndex = 0;
-                            scrollAndHighlight();
-                        } else {
-                            counter.textContent = 'Sin resultados';
-                        }
-                    }
-                });
-            }
+            const exactArticle = /^\d+$/.test(query) ? results.findIndex(([mark]) =>
+                mark.closest('.articulo-num') && mark.closest('[data-num]')?.dataset.num.trim() === query
+            ) : -1;
+            navigateTo(Math.max(0, exactArticle));
         }
 
         input.addEventListener('input', () => {
@@ -375,11 +357,11 @@
                 event.preventDefault();
                 clearTimeout(searchTimeout);
                 if (input.value.trim() !== searchedValue) executeSearch();
-                else navigateResults('abajo');
+                else navigateTo(currentIndex + (event.shiftKey ? -1 : 1));
             }
         });
-        previousButton.addEventListener('click', () => navigateResults('arriba'));
-        nextButton.addEventListener('click', () => navigateResults('abajo'));
+        previousButton.addEventListener('click', () => navigateTo(currentIndex - 1));
+        nextButton.addEventListener('click', () => navigateTo(currentIndex + 1));
     }
 
     function showLoadError(container) {
@@ -415,20 +397,25 @@
         const introMount = document.getElementById('norma-introduccion');
         const articlesMount = document.getElementById('contenedor-leyes');
 
-        if (!norma || !introMount || !articlesMount) return;
+        if (!introMount || !articlesMount) return;
 
-        if (hydrate) {
+        if (hydrate && articlesMount.querySelector('.articulo-texto:not(:empty)')) {
             scrollToRequestedArticle(articlesMount);
             initializeSearch(articlesMount);
             return;
         }
-        window.LNEIntroductionRenderer.render(introMount, norma);
+        if (!norma) {
+            showLoadError(articlesMount);
+            return;
+        }
+        if (!introMount.childElementCount) window.LNEIntroductionRenderer.render(introMount, norma);
 
         if (norma.status === 'preparing' || (!norma.dynamic && (!norma.contentScript || !Array.isArray(norma.dataVariables)))) {
             renderPreparingState(articlesMount, norma);
             return;
         }
 
+        articlesMount.innerHTML = '<p class="public-content-status" role="status">Cargando el texto de la norma…</p>';
         try {
             const loadedSections = await loadNormData(norma);
 
