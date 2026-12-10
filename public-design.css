@@ -1041,12 +1041,12 @@ html[data-lne-navigating]::before {
 
 /* Asistente público */
 .home-page :is(.legal-chat-btn, .legal-chat-window) {
-  --chat-night: #090d16;
   --chat-paper: #f5f3ec;
+  --chat-ink: #163243;
   --chat-aurora:
-    radial-gradient(ellipse at 22% 79%, #2563eb 0%, transparent 58%),
-    radial-gradient(ellipse at 53% 104%, #38bdf8 0%, transparent 47%),
-    radial-gradient(ellipse at 84% 78%, #a855f7 0%, transparent 57%);
+    radial-gradient(ellipse at 22% 55%, #a7c7dce6 0%, transparent 62%),
+    radial-gradient(ellipse at 82% 62%, #a26c85a0 0%, transparent 55%),
+    radial-gradient(ellipse at 52% 96%, #dce8ed 0%, transparent 62%);
 }
 .home-page .legal-chat-checkbox {
   display: block;
@@ -1065,13 +1065,12 @@ html[data-lne-navigating]::before {
   height: var(--ai-size);
   border-radius: 999px;
   isolation: isolate;
-  color: #fff;
-  background: var(--chat-night);
+  color: var(--chat-ink);
+  background: #fff;
   overflow: hidden;
-  box-shadow: 0 7px 21px rgba(37, 99, 235, var(--ai-halo, .30)),
-      0 0 17px rgba(56, 189, 248, var(--ai-halo, .24)),
-      0 0 23px rgba(168, 85, 247, var(--ai-halo, .23)),
-      inset 0 1px 1px #ffffff26;
+  box-shadow: 0 7px 21px rgba(109, 158, 182, var(--ai-halo, .30)),
+      0 0 19px rgba(141, 93, 116, var(--ai-halo, .22)),
+      inset 0 1px 1px #fff;
   transform: translateY(var(--ai-lift, 0));
   transition: width .44s var(--ai-ease), transform .32s var(--ai-ease), scale .23s var(--ai-ease),
       box-shadow .36s var(--ai-ease);
@@ -1088,17 +1087,11 @@ html[data-lne-navigating]::before {
   pointer-events: none;
   animation: lne-ai-aurora 7s ease-in-out infinite;
 }
-.home-page .legal-chat-checkbox:checked + .legal-chat-btn {
-  color: #fff;
-  background: var(--chat-night);
-  transform: none;
-}
-.home-page .chat-launcher-symbol,
-.home-page .chat-header-symbol {
+.home-page .legal-chat-checkbox:checked + .legal-chat-btn { display: none; }
+.home-page .chat-launcher-symbol {
   display: block;
   object-fit: contain;
   image-rendering: -webkit-optimize-contrast;
-  filter: brightness(0) invert(1) drop-shadow(0 1px 2px #090d1670);
 }
 .home-page .chat-launcher-symbol {
   position: absolute;
@@ -1107,12 +1100,6 @@ html[data-lne-navigating]::before {
   height: 36px;
   translate: 0 -50%;
 }
-.home-page .legal-chat-btn .chat-icon-close {
-  position: absolute;
-  width: 21px;
-  height: 21px;
-}
-.legal-chat-btn .chat-icon-close,
 .legal-chat-close-btn svg,
 .legal-chat-send-btn svg {
   fill: none;
@@ -1128,7 +1115,7 @@ html[data-lne-navigating]::before {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: #fff;
+  color: var(--chat-ink);
   font-size: .82rem;
   font-weight: 600;
   letter-spacing: .015em;
@@ -1146,8 +1133,8 @@ html[data-lne-navigating]::before {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #7dd3fc;
-  box-shadow: 0 0 7px #38bdf8a0;
+  background: #437a98;
+  box-shadow: 0 0 7px #78b5d6a0;
   animation: lne-ai-status 2.6s ease-in-out infinite;
   animation-play-state: var(--ai-status-motion, paused);
 }
@@ -1188,11 +1175,11 @@ html[data-lne-navigating]::before {
   border-bottom: 0;
   gap: 8px;
   padding-bottom: 24px;
-  background: var(--chat-night);
+  background: #fff;
 }
 .home-page .legal-chat-header::before {
   inset: 0 -12px -18px;
-  background-image: linear-gradient(180deg, #090d16 0%, #090d16be 44%, transparent 100%), var(--chat-aurora);
+  background-image: linear-gradient(180deg, #ffffff9c, #fff0 80%), var(--chat-aurora);
   background-size: 100% 100%, 145% 145%, 145% 145%, 145% 145%;
   animation-play-state: paused;
 }
@@ -1203,29 +1190,28 @@ html[data-lne-navigating]::before {
   content: '';
   position: absolute;
   inset: auto 0 0;
-  height: 12px;
-  background: linear-gradient(transparent, var(--chat-paper));
+  height: 21px;
+  background: linear-gradient(180deg, transparent, var(--chat-paper));
   pointer-events: none;
 }
 .home-page .legal-chat-messages { background: var(--chat-paper); }
 .home-page .legal-chat-header-info { min-width: 0; }
-.home-page .legal-chat-header-info h3 { font-size: .98rem; }
-.home-page .legal-chat-header-info span { color: #dce8f9; font-weight: 400; }
-.home-page .legal-chat-avatar {
-  flex: 0 0 42px;
-  width: 42px;
-  height: 42px;
-  color: #fff;
-  background: #ffffff15;
-  border: 1px solid #dbeafe30;
-  box-shadow: inset 0 1px 1px #ffffff20;
+.home-page .legal-chat-header-info h3 { color: var(--chat-ink); font-size: .98rem; }
+.home-page .legal-chat-header-info span { color: #3e5260; font-weight: 400; }
+.home-page .legal-chat-close-btn { color: var(--chat-ink); }
+.home-page .legal-chat-close-btn:hover { color: var(--chat-ink); background: #ffffff80; }
+.home-page .legal-chat-checkbox:checked:focus-visible ~ .legal-chat-window .legal-chat-close-btn {
+  outline: 2px solid #466880;
+  outline-offset: 2px;
 }
-.home-page .chat-header-symbol { width: 34px; height: 34px; }
+.home-page .legal-chat-window:has(.dot-typing) .legal-chat-header::before {
+  animation-duration: 4s;
+}
 .legal-chat-close-btn svg, .legal-chat-send-btn svg { width: 18px; height: 18px; }
 
 @keyframes lne-ai-aurora {
-  0%, 100% { background-position: center, 20% 70%, 65% 84%, 84% 50%; opacity: .68; }
-  50% { background-position: center, 82% 54%, 28% 68%, 48% 88%; opacity: .94; }
+  0%, 100% { background-position: 0 10%, 80% 65%, 25% 90%, 75% 65%; opacity: .7; }
+  50% { background-position: 32% 65%, 22% 25%, 95% 45%, 30% 90%; opacity: .98; }
 }
 @keyframes lne-ai-status {
   0%, 100% { opacity: .82; transform: scale(.88); }
