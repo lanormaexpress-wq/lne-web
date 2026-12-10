@@ -951,3 +951,43 @@ body.home-page #app-content:not(:has(.home-hero)) {
   .standalone-law-paper .articulo-texto,
   .standalone-law-paper .articulo-texto :is(p, div) { text-align: left !important; }
 }
+
+@media (min-width: 931px) {
+  .home-header .home-nav :is(.nav-trigger, .header-news):is(:hover, :focus-visible, [aria-current]) {
+    color: #233b4a;
+    background: #274e6810;
+    border-radius: 8px;
+  }
+}
+.home-page .contenido-ley .articulo-contenedor-bloque { scroll-margin-top: 95px; }
+html[data-lne-navigating]::before {
+  content: '';
+  position: fixed;
+  z-index: 20000;
+  top: 0;
+  left: 0;
+  width: 38%;
+  height: 3px;
+  background: #527a8d;
+  animation: lne-navigation-progress 1s ease-in-out infinite alternate;
+}
+@keyframes lne-navigation-progress { to { transform: translateX(160%); } }
+@media (prefers-reduced-motion: reduce) {
+  html[data-lne-navigating]::before { animation: none; }
+}
+.home-page .legal-chat-window { background: #f5f3ec; color: #203d4c; }
+.home-page .legal-chat-header { background: #18374a; }
+.home-page .legal-chat-input-area { background: #fffdf8; border-top-color: #d4dfe0; }
+.home-page .legal-chat-input { background: #f5f3ec; color: #203d4c; border-color: #d4dfe0; }
+.home-page .legal-chat-send-btn { background: #18374a; }
+.home-page .legal-chat-send-btn:disabled { opacity: .55; cursor: wait; }
+
+.home-page .contenido-ley [data-law-body] { min-height: 3rem; }
+.home-page .contenido-ley [data-law-body]:empty::before {
+  content: '';
+  display: block;
+  width: min(75%, 32rem);
+  height: 2px;
+  margin-top: .9rem;
+  background: #d4dfe0;
+}

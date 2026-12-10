@@ -1,5 +1,11 @@
 document.addEventListener('DOMContentLoaded', async () => {
     let activeNavigation = 0;
+    const setNavigating = active => document.documentElement.toggleAttribute('data-lne-navigating', active);
+    window.addEventListener('pageshow', () => setNavigating(false));
+    document.addEventListener('click', event => {
+        if (!event.defaultPrevented && event.button === 0 && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey
+            && event.target.closest('[data-seo-article]')) setNavigating(true);
+    });
     let initialPage;
     try { initialPage = JSON.parse(document.getElementById('lne-bootstrap')?.textContent || 'null'); } catch (_) { /* Offline shell. */ }
 
@@ -49,6 +55,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (/\/(?:articulo|tema|resumen)\//.test(targetUrl.pathname)
             || targetUrl.pathname === '/legislacion' || targetUrl.searchParams.has('art')
             || !['home', 'codigo', 'curso', 'formacion'].includes(route.pageName)) {
+            setNavigating(true);
             window.location.assign(targetUrl.href);
             return;
         }
@@ -179,6 +186,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Cargar contenido de la página de forma dinámica
     function loadPage(pathName) {
         const navigationId = ++activeNavigation;
+        setNavigating(true);
         document.documentElement.dataset.lneDocument = 'false';
 
         // Restaurar el scroll del body por si había un modal de curso abierto antes de navegar
@@ -205,7 +213,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         // The offline shell still uses its existing cached fragments.
         const serverPage = Boolean(initialPage);
         if (!serverPage) window.LNESEO?.update(pathName);
-        fetch(serverPage ? pathName : pageUrl)
+        fetch(serverPage ? pathName : pageUrl, serverPage ? { cache: 'no-store' } : undefined)
             .then(response => {
                 if (!response.ok && !serverPage) throw new Error('Página no encontrada');
                 return response.text();
@@ -251,6 +259,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                         <a href="/" style="display:inline-block; margin-top:20px; background:#1b263b; color:#fff; padding:10px 20px; text-decoration:none; border-radius:4px; font-weight:bold;">Volver al Inicio</a>
                     </div>`;
                 bindLinks();
+            }).finally(() => {
+                if (navigationId === activeNavigation) setNavigating(false);
             });
     }
 

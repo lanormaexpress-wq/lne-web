@@ -5,7 +5,7 @@
         { id: 'formation', label: 'Formación Jurídica', groups: ['formation', 'materials'] },
         { id: 'news', label: 'Noticias', groups: ['news'] }
     ];
-    const SEARCH_DEBOUNCE_MS = 140;
+    const SEARCH_DEBOUNCE_MS = 100;
     const STATIC_PLACEHOLDER = 'Busca una norma';
     const PLACEHOLDER_TERMS = [
         STATIC_PLACEHOLDER,
@@ -26,6 +26,7 @@
     if (!input || !suggestionsBox || !searchButton) return;
 
     let pendingSearch;
+    const recentSearches = new Map();
     let visibleResults = [];
     let activeResultIndex = -1;
     let debounceTimer;
@@ -144,11 +145,19 @@
         cancelSearch();
         const controller = new AbortController();
         const url = '/api/public/search?q=' + encodeURIComponent(query) + (full ? '&scope=full' : '');
+        const recent = recentSearches.get(url);
+        if (recent && Date.now() < recent.expires) return Promise.resolve(recent.result);
         const promise = fetch(url, {
             signal: AbortSignal.any([controller.signal, signal]), cache:'no-store'
         }).then(response => {
             if (!response.ok) throw new Error('Búsqueda no disponible.');
-            return response.json();
+            return response.json().then(result => {
+                if (!result.partial) {
+                    if (recentSearches.size >= 24) recentSearches.delete(recentSearches.keys().next().value);
+                    recentSearches.set(url, { result, expires: Date.now() + 12000 });
+                }
+                return result;
+            });
         });
         const request = { query, full, controller, promise };
         pendingSearch = request;
@@ -277,7 +286,7 @@
         const requestId = ++searchRequestId;
         const loading = setTimeout(() => {
             if (requestId === searchRequestId) showSearchStatus(full ? 'Buscando en el texto completo…' : 'Buscando…');
-        }, 180);
+        }, 100);
         try {
             const { entries, partial } = await findResults(query, full);
             if (signal.aborted || requestId !== searchRequestId) return;

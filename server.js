@@ -493,29 +493,34 @@ app.use(publicSeo.router);
 // Servir archivos estáticos del sitio
 app.use(express.static(__dirname));
 
-// Endpoint del Backend Proxy de IA
+const legalChat = require('./lib/legal-chat');
 app.post('/api/chat', async (req, res) => {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
         return res.status(500).json({ error: 'La clave de API de Gemini no está configurada en el servidor.' });
     }
 
-    const modelName = 'gemini-3.1-flash-lite';
-    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
+    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${legalChat.model}:generateContent`;
 
     try {
+        const legacy = req.body?.contents?.[0]?.parts?.[0]?.text;
+        const input = req.body?.question || typeof legacy !== 'string'
+            ? req.body : { question: legacy.split('PREGUNTA DEL USUARIO:\n').at(-1) };
+        const prompt = await legalChat.buildRequest(input, dublyoPool);
+        if (!prompt) return res.status(400).json({ error: 'Escribe una consulta.' });
         const response = await fetch(geminiUrl, {
             method: 'POST',
             headers: {
-                'Content-Type': 'application/json'
+                'Content-Type': 'application/json',
+                'x-goog-api-key': apiKey
             },
-            body: JSON.stringify(req.body)
+            signal: AbortSignal.timeout(16000),
+            body: JSON.stringify(prompt)
         });
 
         if (!response.ok) {
-            const errorText = await response.text();
-            console.error('Error desde la API de Gemini:', errorText);
-            return res.status(response.status).send(errorText);
+            console.error('Error desde la API de Gemini:', response.status);
+            return res.status(response.status).json({ error: 'El asistente no pudo responder. Intenta de nuevo.' });
         }
 
         const data = await response.json();

@@ -1,25 +1,25 @@
-const CACHE_NAME = 'lne-cache-v36';
+const CACHE_NAME = 'lne-cache-v37';
 
 // Archivos clave para precargar durante la instalación
 const PRECACHE_ASSETS = [
     '/index.html',
-    '/public-design.css?v=8',
+    '/public-design.css?v=9',
     '/public-orbit.js?v=2',
     '/public-navigation.js?v=4',
     '/style.css?v=3.9',
-    '/asistente.js?v=2.3',
+    '/asistente.js?v=2.4',
   '/normas.js?v=11',
     '/formacion.js?v=2',
-    '/legal-visual-renderer.js?v=2',
+    '/legal-visual-renderer.js?v=3',
     '/legal-introduction-renderer.js?v=4',
     '/legal-introduction.css?v=6',
-    '/legislacion.js?v=9',
+    '/legislacion.js?v=10',
     '/legislacion-explorer.js?v=3',
     '/formacion-ui.js?v=20261206-2',
     '/dynamic-legislation.js?v=3',
     '/seo.js?v=2',
-    '/router.js?v=17',
-    '/home-search.js?v=10',
+    '/router.js?v=18',
+    '/home-search.js?v=11',
     '/manifest.json',
     '/pages/home.html?v=5',
     '/pages/codigo.html',
@@ -70,6 +70,16 @@ self.addEventListener('fetch', event => {
     if (/^\/(?:googlea91f2d4ac41a836d\.html|robots\.txt|sitemap\.xml|sitemaps\/)/.test(requestUrl.pathname)) return;
     // El editor privado siempre verifica la sesión en el servidor.
     if (requestUrl.pathname.startsWith('/admin/resumenes/')) return;
+    if (event.request.cache === 'no-store') return;
+    const versionedAsset = requestUrl.searchParams.has('v')
+        && PRECACHE_ASSETS.includes(requestUrl.pathname + requestUrl.search)
+        && /\.(?:css|js|png|webp)$/.test(requestUrl.pathname);
+    if (versionedAsset) {
+        event.respondWith(caches.open(CACHE_NAME).then(cache =>
+            cache.match(event.request).then(cached => cached || fetch(event.request))
+        ));
+        return;
+    }
     const isCriticalRequest = event.request.mode === 'navigate'
         || requestUrl.pathname.startsWith('/pages/')
         || requestUrl.pathname.startsWith('/data/')

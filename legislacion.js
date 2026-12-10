@@ -250,7 +250,80 @@
       restart();
     }
 
-    function initializeSearch(container) {
+    function mountProgressiveReader(container, slug) {
+        const deferred = [...container.querySelectorAll('[data-law-body]')];
+        const chunks = new Map();
+        const observer = new IntersectionObserver(entries => {
+            for (const entry of entries) if (entry.isIntersecting) load(entry.target);
+        }, { rootMargin: '550px 0px' });
+
+        function fill(node, html) {
+            if (!chunks.has(node)) return;
+            if (typeof html === 'string') node.innerHTML = html;
+            else node.textContent = 'El texto de este artículo ya no está disponible.';
+            node.removeAttribute('data-law-body');
+            observer.unobserve(node);
+            chunks.delete(node);
+        }
+
+        function load(body) {
+            const chunk = chunks.get(body);
+            if (!chunk || !container.isConnected) return Promise.resolve();
+            if (chunk.pending) return chunk.pending;
+            const nodes = chunk.nodes.filter(node => chunks.has(node));
+            const query = new URLSearchParams({ n: nodes.map(node => node.dataset.lawBody).join(',') });
+            chunk.pending = fetch('/api/public/reader/' + encodeURIComponent(slug) + '?' + query)
+                .then(response => {
+                    if (!response.ok) throw new Error('Bloque no disponible.');
+                    return response.json();
+                })
+                .then(entries => {
+                    const values = new Map(entries);
+                    for (const node of nodes) fill(node, values.get(node.dataset.lawBody));
+                })
+                .catch(() => {
+                    for (const node of nodes) {
+                        if (!chunks.has(node)) continue;
+                        const retry = document.createElement('button');
+                        retry.type = 'button';
+                        retry.textContent = 'Reintentar carga';
+                        retry.addEventListener('click', () => load(node), { once: true });
+                        node.replaceChildren(retry);
+                    }
+                })
+                .finally(() => { chunk.pending = null; });
+            return chunk.pending;
+        }
+
+        for (let start = 0; start < deferred.length; start += 24) {
+            const chunk = { nodes: deferred.slice(start, start + 24) };
+            for (const node of chunk.nodes) {
+                chunks.set(node, chunk);
+                observer.observe(node);
+            }
+        }
+        document.addEventListener('lne:navigate', () => observer.disconnect(), { once: true });
+
+        async function loadAll() {
+            if (!chunks.size) return;
+            const url = new URL(location.pathname, location.origin);
+            url.searchParams.set('lectura', 'completa');
+            const response = await fetch(url, { cache: 'no-store' });
+            if (!response.ok) throw new Error('Lectura no disponible.');
+            const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+            const selector = '.articulo-contenedor-bloque > .articulo-texto';
+            const originals = [...doc.querySelectorAll('#contenedor-leyes ' + selector)];
+            const current = [...container.querySelectorAll(selector)];
+            if (originals.length !== current.length || current.some((node, index) =>
+                originals[index].parentElement.dataset.num !== node.parentElement.dataset.num)) {
+                throw new Error('La norma fue actualizada.');
+            }
+            for (let index = 0; index < current.length; index++) fill(current[index], originals[index].innerHTML);
+        }
+        return { load, loadAll };
+    }
+
+    function initializeSearch(container, reader) {
         const input = document.getElementById('inputBuscadorFlotante');
         const counter = document.getElementById('contadorMatches');
         const previousButton = document.getElementById('btnNavegarArriba');
@@ -258,7 +331,14 @@
 
         if (!input || !counter || !previousButton || !nextButton) return;
 
-        const numbers = [...new Set(Array.from(container.querySelectorAll('[data-num]'), article => article.dataset.num.toUpperCase()))];
+        const byNumber = new Map();
+        for (const article of container.querySelectorAll('.articulo-contenedor-bloque[data-num]')) {
+            if (!article.querySelector('.articulo-num')) continue;
+            const number = article.dataset.num.toUpperCase().trim();
+            if (!byNumber.has(number)) byNumber.set(number, []);
+            byNumber.get(number).push(article);
+        }
+        const numbers = [...byNumber.keys()];
         const roman = numbers.filter(number => /^[IVXLCDM]{1,4}$/.test(number));
         const arabic = numbers.filter(number => /^\d{1,4}$/.test(number));
         const examples = [...new Set([...roman.slice(0, 2), ...arabic.slice(0, 3), ...arabic, ...roman])]
@@ -271,9 +351,16 @@
         let results = [];
         let currentIndex = -1;
         let searchTimeout = null;
+        let selected;
+        let searchedValue;
+        let hasTextMarks = false;
+        const nextFrame = callback => requestAnimationFrame(() => requestAnimationFrame(callback));
 
         function resetMark() {
-            markInstance.unmark();
+            if (hasTextMarks) markInstance.unmark();
+            hasTextMarks = false;
+            selected?.classList.remove('resaltado-activo', 'articulo-resaltado-temporal');
+            selected = null;
             results = [];
             currentIndex = -1;
             counter.textContent = '';
@@ -283,11 +370,21 @@
             const totalMatches = results.length;
             if (totalMatches === 0) return;
 
-            results.forEach(element => element.classList.remove('resaltado-activo'));
-            const currentMark = results[currentIndex];
-            currentMark.classList.add('resaltado-activo');
-            currentMark.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            counter.textContent = `${currentIndex + 1} of ${totalMatches}`;
+            selected?.classList.remove('resaltado-activo', 'articulo-resaltado-temporal');
+            selected = results[currentIndex];
+            const target = selected;
+            const article = target.matches('[data-num]');
+            target.classList.add(article ? 'articulo-resaltado-temporal' : 'resaltado-activo');
+            target.scrollIntoView({ behavior: 'instant', block: article ? 'start' : 'center' });
+            if (article) {
+                const settle = () => nextFrame(() => {
+                    if (selected === target && target.isConnected) target.scrollIntoView({ behavior: 'instant', block: 'start' });
+                });
+                settle();
+                const body = target.querySelector('[data-law-body]');
+                if (body) reader?.load(body).then(settle);
+            }
+            counter.textContent = `${currentIndex + 1} de ${totalMatches}`;
         }
 
         function navigateResults(direction) {
@@ -302,11 +399,35 @@
             scrollAndHighlight();
         }
 
-        function executeSearch() {
+        async function executeSearch() {
             resetMark();
             const searchText = input.value.trim();
+            searchedValue = searchText;
+            const reference = searchText.match(/^(?:art(?:[íi]culo)?\.?\s+(?:n\.?\s*[°ºo]?\s*)?)?(\d+(?:\s*[-.]\s*[a-z0-9]+)*(?:\s*#\d+)?|[ivxlcdm]{1,8})[.°º]?$/i);
+            const romanNumber = /^(?=[IVXLCDM]+$)M{0,4}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$/;
+            if (reference && (/\d/.test(reference[1]) || romanNumber.test(reference[1].toUpperCase()))) {
+                const number = reference[1].toUpperCase().replace(/\s+/g, '');
+                const [base, occurrence] = number.split('#');
+                const candidates = byNumber.get(number) || byNumber.get(base) || [];
+                results = occurrence && !byNumber.has(number) ? candidates.slice(Number(occurrence) - 1, Number(occurrence)) : candidates;
+                if (results.length) {
+                    currentIndex = 0;
+                    scrollAndHighlight();
+                } else counter.textContent = 'Sin resultados';
+                return;
+            }
 
             if (searchText !== '' && (searchText.length >= 3 || !Number.isNaN(Number(searchText)))) {
+                if (reader) {
+                    counter.textContent = 'Buscando…';
+                    try { await reader.loadAll(); }
+                    catch (_) {
+                        if (input.value.trim() === searchText) counter.textContent = 'Reintenta';
+                        return;
+                    }
+                    if (!container.isConnected || input.value.trim() !== searchText) return;
+                }
+                hasTextMarks = true;
                 markInstance.mark(searchText, {
                     done() {
                         results = Array.from(container.querySelectorAll('mark'));
@@ -314,7 +435,7 @@
                             currentIndex = 0;
                             scrollAndHighlight();
                         } else {
-                            counter.textContent = '0 of 0';
+                            counter.textContent = 'Sin resultados';
                         }
                     }
                 });
@@ -323,12 +444,14 @@
 
         input.addEventListener('input', () => {
             clearTimeout(searchTimeout);
-            searchTimeout = setTimeout(executeSearch, 300);
+            searchTimeout = setTimeout(executeSearch, 150);
         });
-        input.addEventListener('keypress', event => {
+        input.addEventListener('keydown', event => {
             if (event.key === 'Enter') {
                 event.preventDefault();
-                navigateResults('abajo');
+                clearTimeout(searchTimeout);
+                if (input.value.trim() !== searchedValue) executeSearch();
+                else navigateResults('abajo');
             }
         });
         previousButton.addEventListener('click', () => navigateResults('arriba'));
@@ -372,7 +495,8 @@
 
         if (hydrate) {
             scrollToRequestedArticle(articlesMount);
-            initializeSearch(articlesMount);
+            const reader = articlesMount.querySelector('[data-law-body]') ? mountProgressiveReader(articlesMount, norma.slug) : null;
+            initializeSearch(articlesMount, reader);
             return;
         }
         window.LNEIntroductionRenderer.render(introMount, norma);
