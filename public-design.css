@@ -1205,7 +1205,33 @@ html[data-lne-navigating]::before {
 .home-page .legal-chat-header-info { min-width: 0; }
 .home-page .legal-chat-header-info h3 { color: var(--chat-ink); font-size: .98rem; }
 .home-page .legal-chat-header-info span { color: #3e5260; font-weight: 400; }
-.home-page .legal-chat-close-btn { color: var(--chat-ink); }
+.home-page .legal-chat-window {
+  bottom: max(22px, env(safe-area-inset-bottom, 0px));
+  max-height: calc(100dvh - max(22px, env(safe-area-inset-bottom, 0px)) - 12px);
+}
+@media (max-width: 480px) {
+  .home-page .legal-chat-window {
+    bottom: max(12px, env(safe-area-inset-bottom, 0px));
+    max-height: calc(100dvh - max(12px, env(safe-area-inset-bottom, 0px)) - 12px);
+  }
+}
+.home-page .legal-chat-close-btn {
+  display: grid;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  place-items: center;
+  color: var(--chat-ink);
+  background: #ffffffdb;
+}
+.home-page .legal-chat-close-btn svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  stroke-width: 2;
+}
 .home-page .legal-chat-close-btn:hover { color: var(--chat-ink); background: #ffffff80; }
 .home-page .legal-chat-checkbox:checked:focus-visible ~ .legal-chat-window .legal-chat-close-btn {
   outline: 2px solid #466880;
