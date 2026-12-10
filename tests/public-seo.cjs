@@ -59,7 +59,7 @@ const server = app.listen(0, '127.0.0.1', async () => {
         const overview = await request('/legislacion/codigo-civil'); assert.equal(overview.status, 200); assert(overview.body.includes('La ley se deroga')); assert(overview.body.includes('/articulo/1003')); assert(!overview.body.includes('BORRADOR_SECRETO'));
         const article = await request('/legislacion/codigo-civil/articulo/1'); assert.equal(article.status, 200); assert(article.body.includes('data-lne-document="true"')); assert(article.body.includes('La ley se deroga')); assert(article.body.includes(`rel="canonical" href="${ORIGIN}/legislacion/codigo-civil/articulo/1"`)); assert(article.body.includes('"@type":"Legislation"'));
         const payload = JSON.parse(article.body.match(/id="lne-seo-data" type="application\/json">([\s\S]*?)<\/script>/)[1]); assert.equal(payload.index, true);
-        assert(article.body.includes('<p class="standalone-law-norm">Código Civil</p>'));
+        assert(article.body.includes('<p class="standalone-law-norm">Código Civil</p><article class="standalone-law-paper"><h1>'));
         assert(!article.body.includes('aria-label="Ruta de navegación"'));
         assert.match(article.body, /display:\s*flex[^\"]*"[^>]*><span style="min-width:\s*35px">1\.<\/span><div>Regla numerada/);
         assert(article.body.includes('<ol start="3">'));

@@ -916,11 +916,12 @@ body.home-page #app-content:not(:has(.home-hero)) {
   padding-inline: 0;
 }
 .standalone-law-norm {
-  margin: 0 0 .7rem;
-  color: #415968;
-  font-size: clamp(.9rem, 1.6vw, 1.05rem);
+  margin: 0 0 14px;
+  color: #203d4c;
+  font-size: clamp(1.2rem, 1rem + .85vw, 1.65rem);
   font-weight: 650;
-  line-height: 1.4;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 .standalone-law-article a {
   color: #274859;
@@ -934,15 +935,16 @@ body.home-page #app-content:not(:has(.home-hero)) {
   border-radius: 16px;
   padding: clamp(20px, 5vw, 54px);
 }
-.home-page .standalone-law-paper h1 {
+.home-page .standalone-law-paper > h1 {
   font-family: Georgia, serif;
-  font-size: clamp(1.85rem, 4.5vw, 3.75rem);
+  font-size: clamp(1.35rem, 1.15rem + .9vw, 2rem);
   font-weight: 400;
-  letter-spacing: -.035em;
-  line-height: 1.08;
-  text-wrap: balance;
-  margin: 0 0 22px;
-  padding-bottom: 20px;
+  letter-spacing: -.015em;
+  line-height: 1.23;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+  margin: 0 0 18px;
+  padding-bottom: 16px;
   border-bottom: 1px solid #c9d4d5;
 }
 .standalone-law-paper .articulo-texto :is(ol, ul) { margin-block: .6em; padding-inline-start: 1.6em; }
