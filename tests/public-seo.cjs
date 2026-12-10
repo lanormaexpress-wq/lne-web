@@ -8,6 +8,7 @@ assert.equal(require('../lib/seo-sanitizer.cjs').lneVersion, require('../package
 const norm = { codigo: 'codigo-civil', slug: 'codigo-civil', nombre: 'Código Civil', estado: 'publicado', introduccion: 'Texto público de la legislación civil peruana.' };
 const base = { codigo: norm.codigo, estado: 'publicado', actualizado_en: '2026-09-28T12:00:00Z', contenido_lne: {}, estructura: {} };
 const articles = Array.from({ length: 1003 }, (_, i) => ({ ...base, id: i + 1, orden: i + 1, numero_articulo: String(i + 1), titulo: `Regla ${i + 1}`, contenido: `<p>Texto jurídico publicado y suficiente del artículo ${i + 1}. La ley se deroga sólo por otra ley.</p>` }));
+articles[0].contenido += '<div style="display:flex;margin-bottom:10px;position:fixed"><span style="min-width:35px">1.</span><div>Regla numerada de prueba.</div></div><ol start="3"><li>Inciso de prueba.</li></ol>';
 articles.push({ ...base, id: 2000, orden: 2000, numero_articulo: '1#2', titulo: 'Duplicado', contenido: articles[0].contenido });
 articles.push({ ...base, id: 2001, orden: 2001, numero_articulo: '1.2', titulo: 'Apartado', contenido: '<p>Contenido público diferente del apartado con número decimal y signos.</p>' });
 articles.push({ ...base, id: 2002, orden: 2002, numero_articulo: 'privado', estado: 'borrador', contenido: 'BORRADOR_SECRETO_NO_PUBLICAR' });
@@ -58,6 +59,11 @@ const server = app.listen(0, '127.0.0.1', async () => {
         const overview = await request('/legislacion/codigo-civil'); assert.equal(overview.status, 200); assert(overview.body.includes('La ley se deroga')); assert(overview.body.includes('/articulo/1003')); assert(!overview.body.includes('BORRADOR_SECRETO'));
         const article = await request('/legislacion/codigo-civil/articulo/1'); assert.equal(article.status, 200); assert(article.body.includes('data-lne-document="true"')); assert(article.body.includes('La ley se deroga')); assert(article.body.includes(`rel="canonical" href="${ORIGIN}/legislacion/codigo-civil/articulo/1"`)); assert(article.body.includes('"@type":"Legislation"'));
         const payload = JSON.parse(article.body.match(/id="lne-seo-data" type="application\/json">([\s\S]*?)<\/script>/)[1]); assert.equal(payload.index, true);
+        assert(article.body.includes('<p class="standalone-law-norm">Código Civil</p>'));
+        assert(!article.body.includes('aria-label="Ruta de navegación"'));
+        assert.match(article.body, /display:\s*flex[^\"]*"[^>]*><span style="min-width:\s*35px">1\.<\/span><div>Regla numerada/);
+        assert(article.body.includes('<ol start="3">'));
+        assert(!article.body.includes('position:fixed'));
         const attack = await request('/legislacion/codigo-civil/articulo/xss'); assert.equal(attack.status, 200); assert(!attack.body.includes('SECRET_SCRIPT')); assert(!attack.body.includes('onclick=')); assert(!attack.body.includes('javascript:'));
         assert.equal((await request('/legislacion/codigo-civil/articulo/1.2')).status, 200);
         assert.equal((await request('/legislacion/codigo-civil/articulo/privado')).status, 404);

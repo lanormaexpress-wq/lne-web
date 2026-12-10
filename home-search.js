@@ -1,5 +1,4 @@
 (function () {
-    const MAX_RESULTS_PER_SECTION = 3;
     const RESULT_SECTIONS = [
         { id: 'legislation', label: 'Legislación', groups: ['legislation'] },
         { id: 'formation', label: 'Formación Jurídica', groups: ['formation', 'materials'] },
@@ -112,27 +111,15 @@
         return entry.p ? `${entry.t} · ${entry.p}` : entry.t;
     }
 
-    function rankResults(entries, query) {
-        const term = normalize(query);
-        const words = term.split(' ');
-        const score = entry => {
-            const title = normalize(entry.t);
-            const reference = entry.n ? normalize('artículo ' + entry.n) : '';
-            if (title === term || reference === term) return 0;
-            if (title.startsWith(term)) return 1;
-            if (title.includes(term)) return 2;
-            if (words.every(word => title.includes(word))) return 3;
-            const context = normalize(formatResult(entry));
-            return words.every(word => context.includes(word)) ? 4 : 5;
-        };
-        const ranked = entries.map(entry => ({ entry, rank: score(entry) }))
-            .sort((a, b) => a.rank - b.rank);
-        return RESULT_SECTIONS.map(section => ({
-            ...section,
-            results: ranked.filter(({ entry }) => section.groups.includes(entry.g))
-                .slice(0, MAX_RESULTS_PER_SECTION)
-                .map(({ entry }) => entry)
-        })).filter(section => section.results.length);
+    function groupResults(entries) {
+        const groups = new Map();
+        for (const entry of entries) {
+            const section = RESULT_SECTIONS.find(item => item.groups.includes(entry.g));
+            if (!section) continue;
+            if (!groups.has(section.id)) groups.set(section.id, { ...section, results: [] });
+            groups.get(section.id).results.push(entry);
+        }
+        return [...groups.values()];
     }
 
     function cancelSearch() {
@@ -187,7 +174,7 @@
         input.removeAttribute('aria-activedescendant');
     }
 
-    function updateActiveResult(nextIndex) {
+    function updateActiveResult(nextIndex, scroll = false) {
         const rows = Array.from(suggestionsBox.querySelectorAll('.sugerencia-item'));
         if (!rows.length) {
             activeResultIndex = -1;
@@ -200,7 +187,9 @@
             row.classList.toggle('is-active', isActive);
             row.setAttribute('aria-selected', String(isActive));
         });
-        input.setAttribute('aria-activedescendant', rows[activeResultIndex].id);
+        const activeRow = rows[activeResultIndex];
+        input.setAttribute('aria-activedescendant', activeRow.id);
+        if (scroll) activeRow.scrollIntoView({ block: 'nearest' });
     }
 
     function openResult(item) {
@@ -288,15 +277,12 @@
             if (requestId === searchRequestId) showSearchStatus(full ? 'Buscando en el texto completo…' : 'Buscando…');
         }, 100);
         try {
-            const { entries, partial } = await findResults(query, full);
+            const { entries, partial, full: searchedFullText } = await findResults(query, full);
             if (signal.aborted || requestId !== searchRequestId) return;
-            const sections = rankResults(entries, query);
+            const sections = groupResults(entries);
             const first = sections[0]?.results[0];
-            if (!first && !full && !partial) {
-                return refreshSuggestions(visitFirst, true);
-            }
             if (visitFirst && first) openResult(first);
-            else renderSuggestions(sections, partial, full);
+            else renderSuggestions(sections, partial, searchedFullText || full);
         } catch (error) {
             if (error.name !== 'AbortError' && requestId === searchRequestId) showSearchStatus('No se pudo buscar. Intenta de nuevo.');
         } finally { clearTimeout(loading); }
@@ -335,11 +321,11 @@
         if (event.key === 'ArrowDown') {
             event.preventDefault();
             if (!visibleResults.length && isEligibleQuery(normalize(input.value))) refreshSuggestions();
-            if (visibleResults.length) updateActiveResult(activeResultIndex + 1);
+            if (visibleResults.length) updateActiveResult(activeResultIndex + 1, true);
         } else if (event.key === 'ArrowUp') {
             event.preventDefault();
             if (!visibleResults.length && isEligibleQuery(normalize(input.value))) refreshSuggestions();
-            if (visibleResults.length) updateActiveResult(activeResultIndex < 0 ? visibleResults.length - 1 : activeResultIndex - 1);
+            if (visibleResults.length) updateActiveResult(activeResultIndex < 0 ? visibleResults.length - 1 : activeResultIndex - 1, true);
         } else if (event.key === 'Enter' && activeResultIndex >= 0) {
             event.preventDefault();
             openResult(visibleResults[activeResultIndex]);
