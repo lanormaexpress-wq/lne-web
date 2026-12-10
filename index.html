@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="legal-introduction.css?v=6">
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="/public-design.css?v=13">
+    <link rel="stylesheet" href="/public-design.css?v=14">
     <link rel="manifest" href="manifest.json">
 </head>
 
@@ -76,12 +76,19 @@
     <footer class="site-footer">La Norma Express · 2026 · Perú</footer>
 
     <!-- Asistente de Chat Flotante y Persistente (SPA Shell) -->
+    <svg class="legal-chat-symbols" width="0" height="0" aria-hidden="true" focusable="false">
+        <symbol id="lne-chat-isotipo" viewBox="160 74 450 675">
+            <path fill="currentColor" d="M386 80l136 177-77-19v37h106v25H419v-95l38 10-58-74v197H221c-14.4 0-26 12-26 27s11.2 25 25 25 25-11 25-25h25a50.5 50.5 0 0 1-101 0c0-29.3 23-53 52-53h151V141l-58 74 38-10v95H221v-25h105v-37l-77 19Z"/>
+            <path fill="currentColor" d="M410 312h141c28 0 51 24 51 53a50.5 50.5 0 0 1-101 0h26c0 14 11 25 25 25s25-11 25-25c0-15-12-27-26-27H410Z"/>
+            <path fill="currentColor" d="M279 352h212v245l-119 81V393h26v237l21-15V393h25v205l22-15V378H304v314l22-15V393h25v298l-72 49Z"/>
+        </symbol>
+    </svg>
     <input type="checkbox" id="legal-chat-toggle" class="legal-chat-checkbox" aria-label="Asistente IA">
 
     <!-- Botón Flotante Circular -->
     <label for="legal-chat-toggle" class="legal-chat-btn">
-        <img src="/assets/imagenes/lne-chat.webp?v=2" alt="Logo" class="chat-icon-main chat-logo-img">
-        <i class="fa-solid fa-xmark chat-icon-close" aria-hidden="true"></i>
+        <svg class="chat-icon-main chat-launcher-symbol" viewBox="160 74 450 675" aria-hidden="true" focusable="false"><use href="#lne-chat-isotipo"></use></svg>
+        <svg class="chat-icon-close" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg>
         <span class="legal-chat-caption" aria-hidden="true">Asistente IA</span>
     </label>
 
@@ -91,7 +98,7 @@
         <div class="legal-chat-header">
             <div class="legal-chat-header-info">
                 <div class="legal-chat-avatar">
-                    <img src="/assets/imagenes/lne-chat.webp?v=2" alt="Logo" class="chat-header-logo-img">
+                    <svg class="chat-header-symbol" viewBox="160 74 450 675" aria-hidden="true" focusable="false"><use href="#lne-chat-isotipo"></use></svg>
                 </div>
                 <div>
                     <h3>Asistente IA - La Norma Express</h3>
@@ -99,7 +106,7 @@
                 </div>
             </div>
             <label for="legal-chat-toggle" class="legal-chat-close-btn" title="Cerrar chat">
-                <i class="fa-solid fa-chevron-down"></i>
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 9 7 7 7-7"/></svg>
             </label>
         </div>
 
@@ -118,7 +125,7 @@
         <form class="legal-chat-input-area" onsubmit="return false;">
             <textarea rows="1" placeholder="Escribe tu consulta aquí..." class="legal-chat-input"></textarea>
             <button type="submit" class="legal-chat-send-btn" title="Enviar">
-                <i class="fa-solid fa-paper-plane"></i>
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m3 11 18-8-8 18-2.2-7.8L3 11Zm7.8 2.2L21 3"/></svg>
             </button>
         </form>
     </div>
@@ -142,7 +149,7 @@
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('/sw.js?v=41')
+                navigator.serviceWorker.register('/sw.js?v=42')
                     .then(registration => {
                         console.log('Service Worker registrado con éxito:', registration.scope);
                     })
