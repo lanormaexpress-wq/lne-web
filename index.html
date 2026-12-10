@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="legal-introduction.css?v=6">
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="/public-design.css?v=12">
+    <link rel="stylesheet" href="/public-design.css?v=13">
     <link rel="manifest" href="manifest.json">
 </head>
 
@@ -82,7 +82,6 @@
     <label for="legal-chat-toggle" class="legal-chat-btn">
         <img src="/assets/imagenes/lne-chat.webp?v=2" alt="Logo" class="chat-icon-main chat-logo-img">
         <i class="fa-solid fa-xmark chat-icon-close" aria-hidden="true"></i>
-        <span class="legal-chat-sparkles" aria-hidden="true"></span>
         <span class="legal-chat-caption" aria-hidden="true">Asistente IA</span>
     </label>
 
@@ -143,7 +142,7 @@
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('/sw.js?v=40')
+                navigator.serviceWorker.register('/sw.js?v=41')
                     .then(registration => {
                         console.log('Service Worker registrado con éxito:', registration.scope);
                     })
