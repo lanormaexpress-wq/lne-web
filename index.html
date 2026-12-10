@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="legal-introduction.css?v=6">
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="/public-design.css?v=19">
+    <link rel="stylesheet" href="/public-design.css?v=20">
     <link rel="manifest" href="manifest.json">
 </head>
 
@@ -95,9 +95,14 @@
                     <span>En línea | Soporte Legal</span>
                 </div>
             </div>
+            <div class="legal-chat-header-actions">
+            <button type="button" class="legal-chat-expand-btn" aria-label="Ampliar chat" aria-pressed="false" title="Ampliar chat">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16m-4-12 4-4 4 4m-8 8 4 4 4-4"/></svg>
+            </button>
             <label for="legal-chat-toggle" class="legal-chat-close-btn" title="Cerrar chat">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m5 9 7 7 7-7"/></svg>
             </label>
+            </div>
         </div>
 
         <!-- Área de Mensajes -->
@@ -112,8 +117,12 @@
         </div>
 
         <!-- Cajita de Entrada de Texto -->
+        <p class="legal-chat-dictation-status" role="status"></p>
         <form class="legal-chat-input-area" onsubmit="return false;">
             <textarea rows="1" placeholder="Escribe tu consulta aquí..." class="legal-chat-input"></textarea>
+            <button type="button" class="legal-chat-mic-btn" aria-label="Dictar consulta" aria-pressed="false" title="Dictar consulta">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1m-7 8v3"/></svg>
+            </button>
             <button type="submit" class="legal-chat-send-btn" title="Enviar">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m3 11 18-8-8 18-2.2-7.8L3 11Zm7.8 2.2L21 3"/></svg>
             </button>
@@ -123,7 +132,7 @@
     <!-- Scripts globales y persistentes -->
     <script src="normas.js?v=11" defer></script>
     <script src="formacion.js?v=2" defer></script>
-    <script src="asistente.js?v=2.4" defer></script>
+    <script src="asistente.js?v=2.5" defer></script>
     <script src="legal-visual-renderer.js?v=4" defer></script>
     <script src="legal-introduction-renderer.js?v=4" defer></script>
     <script src="legislacion.js?v=12" defer></script>
@@ -139,7 +148,7 @@
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('/sw.js?v=48')
+                navigator.serviceWorker.register('/sw.js?v=49')
                     .then(registration => {
                         console.log('Service Worker registrado con éxito:', registration.scope);
                     })
