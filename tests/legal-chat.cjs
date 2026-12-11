@@ -40,6 +40,40 @@ async function run() {
     assert.deepEqual(references('civil', civil, []), []);
     assert.deepEqual(references('artículo 25 de ley 27444', civil, []), [{slug:'ley-27444',number:'25'}]);
 
+    const ordinalQuestion = '¿De qué trata el artículo quinto del Título Preliminar?';
+    const prelim = sections[0];
+    const articleV = prelim.articulos.find(row => row.numero === 'V');
+    const sourceV = { slug:'codigo-civil', numero:'V', nombre:'Código Civil', numero_articulo:'V', titulo:articleV.titulo, contenido:articleV.texto };
+    for (const question of [ordinalQuestion, 'artículo 5 del Título Preliminar', 'art. V', 'Artículo 5.º del título preliminar', 'artículo cinco del Título Preliminar']) {
+        const resolved = await buildRequest({ question, path:civil }, { query({ values }) {
+            assert.deepEqual(values,[['codigo-civil'], ['V']]);
+            return { rows:[sourceV] };
+        } });
+        const answerContext = JSON.parse(resolved.contents.at(-1).parts[0].text);
+        assert.match(answerContext.fuentesPublicadas[0].texto, /orden público.*buenas costumbres/);
+    }
+    assert.deepEqual(references('explica este artículo', civil+'/articulo/V', []), [{slug:'codigo-civil',number:'V'}]);
+    assert.deepEqual(references('artículo segundo del Título Preliminar del Código Penal', civil, []), [{slug:'codigo-penal',number:'II'}]);
+    assert.deepEqual(references('explica el artículo cinco', civil, []), [{slug:'codigo-civil',number:'5'}]);
+    assert.match((await buildRequest({ question:ordinalQuestion,path:'/' })).directAnswer,/De qué norma/);
+    const contextRows = prelim.articulos.map(row => ({ nombre:'Código Civil',numero_articulo:row.numero,titulo:row.titulo,contenido:row.texto }));
+    const overview = await buildRequest({ question:'Resume el Título Preliminar',path:civil }, {
+        query({text,values}) {
+            assert.match(text, /estructura->'seccion'/);
+            assert.deepEqual(values.slice(0,2),['codigo-civil',true]);
+            return {rows:contextRows};
+        }
+    });
+    assert.equal(JSON.parse(overview.contents.at(-1).parts[0].text).fuentesPublicadas.length,prelim.articulos.length);
+    const topic = await buildRequest({ question:'¿Qué relación tienen las buenas costumbres con la nulidad?', path:civil }, {
+        query({text,values}) {
+            assert.match(text,/n.slug=\$1/);
+            assert(values[2].includes('%costumbres%'));
+            return {rows:[sourceV]};
+        }
+    });
+    assert.match(topic.contents.at(-1).parts[0].text,/buenas costumbres/);
+
     const portal = await buildRequest({ question: '¿Esta página da noticias?', path: '/',
         history:[{role:'user',text:'Hola',path:civil},{role:'model',text:'Página actual: /legislacion/codigo-civil\nHola'}] });
     assert.match(portal.systemInstruction.parts[0].text, /Legislación.*Formación Jurídica.*Noticias/);
