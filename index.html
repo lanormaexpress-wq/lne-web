@@ -13,7 +13,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="/public-design.css?v=25">
-    <link rel="manifest" href="manifest.json">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/imagenes/lne-app-v1-apple-180.png">
 </head>
 
 <body class="home-page">
@@ -150,7 +151,7 @@
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('/sw.js?v=55')
+                navigator.serviceWorker.register('/sw.js?v=56')
                     .then(registration => {
                         console.log('Service Worker registrado con éxito:', registration.scope);
                     })

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lne-cache-v55';
+const CACHE_NAME = 'lne-cache-v56';
 
 // Archivos clave para precargar durante la instalación
 const PRECACHE_ASSETS = [
@@ -28,9 +28,7 @@ const PRECACHE_ASSETS = [
     '/assets/iconos/formacion.svg',
     '/assets/imagenes/lne-logotipo.webp?v=2',
     '/assets/imagenes/bot.png',
-    '/assets/imagenes/lne-favicon.png?v=2',
-    '/assets/imagenes/logo4.png',
-    '/assets/imagenes/logo5.png'
+    '/assets/imagenes/lne-favicon.png?v=2'
 ];
 
 // Instalar: precargar archivos esenciales
@@ -81,6 +79,7 @@ self.addEventListener('fetch', event => {
         return;
     }
     const isCriticalRequest = event.request.mode === 'navigate'
+        || requestUrl.pathname === '/manifest.json'
         || requestUrl.pathname.startsWith('/pages/')
         || requestUrl.pathname.startsWith('/data/')
         || (requestUrl.pathname.endsWith('.js') && requestUrl.pathname !== '/sw.js');
