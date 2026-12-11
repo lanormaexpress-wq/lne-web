@@ -36,6 +36,12 @@ document.addEventListener('DOMContentLoaded', () => {
             word-break: break-word;
             line-height: 1.5;
         }
+        .legal-chat-msg .msg-bubble > p {
+            margin: 0;
+        }
+        .legal-chat-msg .msg-bubble > p + p {
+            margin-top: .65em;
+        }
     `;
     document.head.appendChild(style);
 
@@ -75,14 +81,16 @@ document.addEventListener('DOMContentLoaded', () => {
      * Formatea texto plano a HTML básico (negritas y saltos de línea)
      */
     function formatearTexto(texto) {
-        let html = texto
-            .replace(/&/g, "&amp;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;")
-            .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
-            .replace(/\*(.*?)\*/g, "<em>$1</em>")
-            .replace(/\n/g, "<br>");
-        return html;
+        return texto.trim().split(/\r?\n(?:[ \t]*\r?\n)+/).map(block => {
+            const html = block
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+                .replace(/\*(.*?)\*/g, "<em>$1</em>")
+                .replace(/\r?\n/g, "<br>");
+            return '<p>' + html + '</p>';
+        }).join('');
     }
 
     /**

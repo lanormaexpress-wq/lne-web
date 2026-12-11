@@ -134,7 +134,7 @@
     <!-- Scripts globales y persistentes -->
     <script src="normas.js?v=11" defer></script>
     <script src="formacion.js?v=2" defer></script>
-    <script src="asistente.js?v=2.6" defer></script>
+    <script src="asistente.js?v=2.7" defer></script>
     <script src="legal-visual-renderer.js?v=4" defer></script>
     <script src="legal-introduction-renderer.js?v=4" defer></script>
     <script src="legislacion.js?v=12" defer></script>
@@ -150,7 +150,7 @@
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('/sw.js?v=54')
+                navigator.serviceWorker.register('/sw.js?v=55')
                     .then(registration => {
                         console.log('Service Worker registrado con éxito:', registration.scope);
                     })
