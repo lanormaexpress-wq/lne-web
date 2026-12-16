@@ -164,7 +164,7 @@
             if (formatted.map(run => run.text).join('').trim() === doc[key].trim()) doc[key + '_runs'] = formatted;
         }
         if (titleSize(input.subtitle_size)) doc.subtitle_size = input.subtitle_size;
-        if (['center','justify','end'].includes(input.subtitle_align)) doc.subtitle_align = input.subtitle_align;
+        if (['start','center','justify','end'].includes(input.subtitle_align)) doc.subtitle_align = input.subtitle_align;
         if (titleSize(input.title_size)) doc.title_size = input.title_size;
         if (input.publication_date) {
             if (!validPublicationDate(input.publication_date)) throw Error('La fecha editorial no es válida.');
@@ -258,6 +258,7 @@
         img.style.objectFit = info.fit && info.fit !== 'natural' ? 'cover' : 'contain';
         img.dataset.fit = info.fit || 'natural';
     }
+    const readingWordsPerMinute = 95;
     function readingTime(doc) {
         const minutes = Number(doc.reading_minutes);
         if (Number.isInteger(minutes) && minutes >= 1 && minutes <= 999) return `${minutes} min de lectura`;
@@ -271,7 +272,7 @@
         });
         const words = [doc.title, doc.subtitle, doc.introduction, ...body].join(' ')
             .match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu)?.length || 0;
-        return Math.min(999, Math.max(1, Math.ceil(words / 210)));
+        return Math.min(999, Math.max(1, Math.ceil(words / readingWordsPerMinute)));
     }
     function validPublicationDate(value) {
         if (typeof value !== 'string' || !/^[1-9]\d{3}-\d{2}-\d{2}$/.test(value)) return false;
@@ -336,7 +337,7 @@
     }
     function styleSubtitle(lead, doc) {
         lead.style.setProperty('--dossier-subtitle-step', titleSize(doc.subtitle_size));
-        lead.style.textAlign = ['center','justify','end'].includes(doc.subtitle_align) ? doc.subtitle_align : '';
+        lead.style.textAlign = ['start','center','justify','end'].includes(doc.subtitle_align) ? doc.subtitle_align : '';
     }
     function articleAuthor(doc) {
         const name = doc.author_name?.trim();
@@ -506,5 +507,5 @@
         sources.append(list);
         return sources;
     }
-    return Object.freeze({ textColors, highlights, coverSummaryLimit, paletteKey, categories, states, labels, transitions, calloutLabels, iconLabels, accentLabels, keyAccents, calloutAccents, slugify, suggestSlug, todayInLima, safeLink, assetPath, media, validate, paths, node, appendRuns, figure, imageCaption, body, applyImage, article, header, articleMeta, articleAuthor, publicationTime, styleSubtitle, renderBlock, blockHeading, quoteParts, renderSources, readingTime, estimateReadingMinutes, storyKey });
+    return Object.freeze({ textColors, highlights, coverSummaryLimit, paletteKey, categories, states, labels, transitions, calloutLabels, iconLabels, accentLabels, keyAccents, calloutAccents, slugify, suggestSlug, todayInLima, safeLink, assetPath, media, validate, paths, node, appendRuns, figure, imageCaption, body, applyImage, article, header, articleMeta, articleAuthor, publicationTime, styleSubtitle, renderBlock, blockHeading, quoteParts, renderSources, readingTime, readingWordsPerMinute, estimateReadingMinutes, storyKey });
 });

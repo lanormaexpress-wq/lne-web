@@ -862,7 +862,7 @@
         let titleSize = doc.title_size || 0;
         const editable = can('news_edit') || (!row && can('news_create'));
         let subtitleSize = doc.subtitle_size || 0;
-        let subtitleAlign = doc.subtitle_align || '';
+        let subtitleAlign = doc.subtitle_align || 'justify';
         function inlineField(target, label, name, value) {
             const input = target;
             input.setAttribute('name', name);
@@ -1280,7 +1280,7 @@
         alignToggle.title = 'Alineación de la bajada';
         alignToggle.setAttribute('aria-label','Alineación de la bajada');
         for (const [value,label,lines] of [
-            ['','Izquierda','M3 4h14M3 8h9M3 12h14M3 16h9'],
+            ['start','Izquierda','M3 4h14M3 8h9M3 12h14M3 16h9'],
             ['center','Centrada','M3 4h14M6 8h8M3 12h14M6 16h8'],
             ['end','Derecha','M3 4h14M8 8h9M3 12h14M8 16h9'],
             ['justify','Justificada','M3 4h14M3 8h14M3 12h14M3 16h14']
@@ -1913,7 +1913,7 @@
             const currentDoc = draftDocument();
             const minutes = C.estimateReadingMinutes(currentDoc);
             readingMinutes.placeholder = String(minutes);
-            readingEstimate.textContent = `Estimación automática: ${minutes} min · 210 palabras por minuto.`;
+            readingEstimate.textContent = `Estimación automática: ${minutes} min · ${C.readingWordsPerMinute} palabras por minuto.`;
             const publishedAt = state.row?.published_at;
             titleCard.querySelector('.lne-news-meta').replaceWith(C.articleMeta(currentDoc, publishedAt));
             const deck = titleCard.querySelector('.dossier-deck');

@@ -28,8 +28,6 @@
     text-wrap: balance;
 }
 #noticias-root .dossier-feature-summary {
-    text-align: start;
-    hyphens: manual;
     color: #344d5c;
     font-size: 1rem;
     font-weight: 400;
@@ -114,7 +112,6 @@
 }
 #noticias-root .dossier-hero .dossier-heading { background: var(--news-paper); border-color: var(--news-rule); }
 #noticias-root .dossier-article .lne-news-prose { color: #2d4553; }
-#noticias-root .dossier-article .lne-news-prose > p { text-align: start; hyphens: manual; }
 @media (min-width: 1000px) {
     #noticias-root .lne-news-archive-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

@@ -4,7 +4,7 @@
     function create(stage,wrap,status) {
         let root=null,doc=null,device='pc',native=false,pending=null,raf=0,disposed=false,articleObserver;
         const frame=document.createElement('iframe');frame.className='news-preview-frame';frame.title='Vista previa del artículo público';frame.setAttribute('sandbox','allow-same-origin');
-        frame.srcdoc='<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><base href="'+location.origin+'/"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/noticias/noticias.css?v=visual-3"><link rel="stylesheet" href="/noticias/editorial.css?v=edicion-recursos"><style>html,body{margin:0;min-height:0;background:#f8fafc}body{padding:0}#noticias-root{width:100%}img{max-width:100%}</style></head><body></body></html>';
+        frame.srcdoc='<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><base href="'+location.origin+'/"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/noticias/noticias.css?v=visual-3"><link rel="stylesheet" href="/noticias/editorial.css?v=lectura-justificada"><style>html,body{margin:0;min-height:0;background:#f8fafc}body{padding:0}#noticias-root{width:100%}img{max-width:100%}</style></head><body></body></html>';
         stage.append(frame);
         function measure() {
             if(disposed||!stage.isConnected||!wrap.clientWidth)return;

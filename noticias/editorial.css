@@ -276,7 +276,10 @@ body:not(.home-page):has(#noticias-root) { background:#f8fafc; }
 .dossier-cover-credit a,.news-inline-image figcaption a { display:block; }
 .dossier-read { display:inline-flex; align-items:center; min-height:44px; margin-top:8px; color:var(--news-wine); font-weight:700; }
 .lne-news .dossier-article .lne-news-prose { max-width:740px; margin:clamp(24px,5vw,56px) auto 0; color:#2f3845; }
-.dossier-article .lne-news-prose > p { text-align:justify; hyphens:auto; margin:0 0 1.25em; }
+.dossier-article :is(.lne-news-lead, .lne-news-prose p, .lne-news-prose li) {
+    text-align:justify; text-justify:inter-word; hyphens:none; overflow-wrap:anywhere;
+}
+.dossier-article .lne-news-prose > p { margin:0 0 1.25em; }
 .lne-news .dossier-article .lne-news-introduction { font-size:inherit; font-weight:normal; white-space:pre-wrap; }
 .lne-news .dossier-article .lne-news-prose > h2 { color:var(--news-ink); border-bottom:1px solid var(--news-rule); padding-bottom:8px; }
 .dossier-keys,.dossier-criterion { margin:30px 0; background:#fff; border:1px solid #e2e8f0; border-radius:5px; overflow:hidden; }
@@ -583,8 +586,7 @@ body:not(.home-page):has(#noticias-root) { background:#f8fafc; }
 .dossier-keys .dossier-block-icon[data-tone="wine"] { color:#e6a7b5; }
 .dossier-keys .dossier-block-icon[data-tone="gold"] { color:#f2c681; }
 @media (max-width:600px) {
-    .dossier-article .lne-news-prose > p { text-align:start; hyphens:manual; }
-    .lne-news .dossier-heading .lne-news-meta { gap:7px 9px; }
+   .lne-news .dossier-heading .lne-news-meta { gap:7px 9px; }
 }
 
 .lne-news .dossier-heading .lne-news-lead {
@@ -844,7 +846,7 @@ body:not(.home-page):has(#noticias-root) { background:#f8fafc; }
 .lne-news .dossier-feature-summary {
     margin:12px 0 0; padding-top:12px; border-top:1px solid var(--news-rule);
     color:var(--news-ink); font:500 .9375rem/1.5 var(--news-text);
-    text-align:justify; hyphens:auto;
+    text-align:justify; text-justify:inter-word; hyphens:none;
 }
 @media (max-width:850px) {
     .lne-news .dossier-feature-link { grid-template-columns:minmax(0,1fr); }

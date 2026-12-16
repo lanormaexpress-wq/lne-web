@@ -265,6 +265,7 @@
     list.innerHTML = `<header><h2>RESÚMENES</h2><button type="button" data-close aria-label="Cerrar">×</button></header>
       <nav><button data-filter="BORRADOR">BORRADORES</button> <button data-filter="EN_REVISION">EN REVISIÓN</button> <button data-filter="PUBLICADO">PUBLICADOS</button></nav>
       <nav data-authors aria-label="Autores en revisión" hidden></nav>
+      <nav data-courses aria-label="Cursos con resúmenes publicados" hidden></nav>
       <p data-list-status role="status"></p><div data-documents></div><button data-more hidden>Ver más</button>`;
     document.body.appendChild(list);
     list.querySelector('[data-close]').onclick = () => list.close();
@@ -285,6 +286,7 @@
         finally { event.target.disabled = false; }
     };
     let listStatus = 'BORRADOR', nextOffset = null, listGeneration = 0, listAuthor = '';
+    let selectedCourse = null, publishedList = null;
     const permanent = document.createElement('dialog'); permanent.className = 'summary-selection-dialog';
     permanent.innerHTML = '<h2>¿Eliminar definitivamente este resumen?</h2><p data-delete-detail></p><p data-delete-result role="status"></p><button data-delete-cancel>Cancelar</button> <button data-delete-confirm>ELIMINAR DEFINITIVAMENTE</button>';
     document.body.appendChild(permanent);
@@ -326,7 +328,7 @@
         } finally { loading = false; frame.inert = false; event.target.disabled = false; permanent.querySelector('[data-delete-cancel]').disabled = false; }
     };
     const nameOf = (collection, id) => window.LNEFormacion?.[collection]?.find(item => item.id === id)?.name || id || 'Sin seleccionar';
-    async function loadList(status, offset = 0) {
+    async function loadList(status, offset = 0, reusePublished = false) {
         const generation = ++listGeneration;
         listStatus = status;
         list.querySelectorAll('[data-filter]').forEach(button => {
@@ -337,12 +339,69 @@
         const folders = list.querySelector('[data-authors]');
         folders.hidden = status !== 'EN_REVISION';
         folders.style.display = status === 'EN_REVISION' ? 'flex' : 'none';
+        const courseFolders = list.querySelector('[data-courses]');
+        courseFolders.hidden = true;
+        const more = list.querySelector('[data-more]');
+        more.hidden = true;
         const message = list.querySelector('[data-list-status]'), rows = list.querySelector('[data-documents]');
         message.textContent = 'Consultando resúmenes…';
         if (!offset) rows.replaceChildren();
         try {
-            const data = await api(`?status=${status}&offset=${offset}${status === 'EN_REVISION' && listAuthor ? '&author_id=' + encodeURIComponent(listAuthor) : ''}`); canPublish = data.canPublish;
+            let data;
+            if (status === 'PUBLICADO') {
+                if (!reusePublished || !publishedList) {
+                    const first = await api('?status=PUBLICADO&offset=0');
+                    if (generation !== listGeneration) return;
+                    const grouped = new Map();
+                    let page = first;
+                    while (true) {
+                        for (const item of page.documents) {
+                            const id = item.course_id || '';
+                            if (!grouped.has(id)) grouped.set(id, []);
+                            grouped.get(id).push(item);
+                        }
+                        if (page.nextOffset === null) break;
+                        page = await api(`?status=PUBLICADO&offset=${page.nextOffset}`);
+                        if (generation !== listGeneration) return;
+                    }
+                    publishedList = { ...first, grouped };
+                }
+                const { grouped } = publishedList;
+                if (selectedCourse !== null && !grouped.has(selectedCourse)) selectedCourse = null;
+                const courseName = id => id ? nameOf('courses', id) : 'Sin curso asignado';
+                courseFolders.hidden = false;
+                if (!offset) {
+                    courseFolders.replaceChildren();
+                    if (selectedCourse === null) {
+                        const ids = [...grouped.keys()].sort((a,b) => courseName(a).localeCompare(courseName(b),'es'));
+                        for (const id of ids) {
+                            const count = grouped.get(id).length;
+                            const folder = document.createElement('button');
+                            folder.type = 'button';
+                            folder.textContent = `📁 ${courseName(id)} (${count})`;
+                            folder.onclick = () => { selectedCourse = id; loadList('PUBLICADO',0,true); };
+                            courseFolders.append(folder);
+                        }
+                    } else {
+                        const back = document.createElement('button');
+                        back.type = 'button';
+                        back.textContent = '← Volver a cursos';
+                        back.onclick = () => { selectedCourse = null; loadList('PUBLICADO',0,true); };
+                        const title = document.createElement('h3');
+                        title.textContent = courseName(selectedCourse);
+                        courseFolders.append(back,title);
+                    }
+                    if (reusePublished) courseFolders.querySelector('button')?.focus();
+                }
+                const documents = grouped.get(selectedCourse) || [];
+                data = { ...publishedList, documents:documents.slice(offset,offset+50),
+                    nextOffset:offset+50 < documents.length ? offset+50 : null };
+                if (selectedCourse === null) message.textContent = grouped.size ? '' : 'No hay resúmenes publicados.';
+            } else {
+                data = await api(`?status=${status}&offset=${offset}${status === 'EN_REVISION' && listAuthor ? '&author_id=' + encodeURIComponent(listAuthor) : ''}`);
+            }
             if (generation !== listGeneration) return;
+            canPublish = data.canPublish;
             if (status === 'EN_REVISION') {
                 folders.replaceChildren();
                 folders.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin:14px 0';
@@ -356,7 +415,7 @@
                     folders.appendChild(folder);
                 }
             }
-            nextOffset = data.nextOffset; list.querySelector('[data-more]').hidden = nextOffset === null;
+            nextOffset = data.nextOffset; more.hidden = nextOffset === null;
             cleanup.hidden = true;
             if (data.canDeleteDocument) api('/cleanup').then(result => {
                 if (generation === listGeneration) cleanup.hidden = !result.cleanupPending;
@@ -394,11 +453,13 @@
                 }
                 rows.appendChild(article);
             }
-            message.textContent = data.documents.length ? '' : 'No hay resúmenes en este estado.';
+            if (status !== 'PUBLICADO' || selectedCourse !== null) {
+                message.textContent = data.documents.length ? '' : 'No hay resúmenes en este estado.';
+            }
         } catch (error) { if (generation === listGeneration) message.textContent = error.message; }
     }
-    list.querySelectorAll('[data-filter]').forEach(button => { button.onclick = () => { listAuthor = ''; loadList(button.dataset.filter); }; });
-    list.querySelector('[data-more]').onclick = () => loadList(listStatus, nextOffset);
+    list.querySelectorAll('[data-filter]').forEach(button => { button.onclick = () => { listAuthor = ''; selectedCourse = null; loadList(button.dataset.filter); }; });
+    list.querySelector('[data-more]').onclick = () => loadList(listStatus, nextOffset, true);
     async function openList() {
         try {
             if (saving) await saving;

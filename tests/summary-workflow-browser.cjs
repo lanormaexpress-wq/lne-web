@@ -108,6 +108,13 @@ const server=app.listen(0,'127.0.0.1',async()=>{let browser,page;try{
  await page.waitForFunction(()=>LNESummaryWorkflow.getDocument()?.status==='PUBLICADO');assert.equal(docs.get(id).status,'PUBLICADO');assert.equal(publications.size,1);
  await page.getByRole('dialog').getByRole('button',{name:'Cerrar',exact:true}).click();
  await page.frameLocator('#summary-editor-frame').locator('#lne-summary-list').click();await page.locator('[data-filter="PUBLICADO"]').click();
+ const courseFolder = page.locator('[data-courses] button').filter({hasText:/Contratos/i});
+ await courseFolder.waitFor();
+ assert.equal(await page.locator('[data-courses] button').count(),1);
+ assert.equal(await page.locator('[data-documents] article').count(),0);
+ await courseFolder.click();
+ await page.getByRole('button',{name:'Volver a cursos',exact:false}).click();
+ await courseFolder.click();
  await page.getByRole('button',{name:'ABRIR / EDITAR',exact:true}).waitFor();assert.match(await page.locator('[data-documents]').textContent(),/Publicado por: owner@example.test/);
  const publicPage=await browser.newPage({viewport:{width:1600,height:1000}});await publicPage.goto(base+'/pages/curso.html');
  await publicPage.addStyleTag({path:path.join(root,'style.css')});await publicPage.addScriptTag({path:path.join(root,'formacion.js')});await publicPage.addScriptTag({path:path.join(root,'formacion-ui.js')});
@@ -143,9 +150,11 @@ const server=app.listen(0,'127.0.0.1',async()=>{let browser,page;try{
  await page.getByRole('dialog').getByRole('button',{name:'Cerrar',exact:true}).click();
  await page.frameLocator('#summary-editor-frame').locator('#lne-summary-list').click();
  await page.locator('[data-filter="PUBLICADO"]').click();
+ await courseFolder.click();
  await page.getByRole('button',{name:'ELIMINAR PUBLICACIÓN',exact:true}).click();
  await page.getByRole('button',{name:'Eliminar',exact:true}).click();
  await page.getByText('Publicación retirada. El documento permanece como BORRADOR; cartilla e imagen conservadas.',{exact:true}).waitFor();
+ assert.equal(await page.locator('[data-courses] button').count(),0);
  assert.equal(publications.size,0);assert.equal(docs.get(id).status,'BORRADOR');assert.equal(templates.size,1);assert.equal(docs.get(id).content_lne.bloques[0].texto,updatedText);
  await page.locator('[data-filter="BORRADOR"]').click();
  await page.getByRole('button',{name:'ELIMINAR DEFINITIVAMENTE',exact:true}).click();
