@@ -266,6 +266,11 @@
       <nav><button data-filter="BORRADOR">BORRADORES</button> <button data-filter="EN_REVISION">EN REVISIÓN</button> <button data-filter="PUBLICADO">PUBLICADOS</button></nav>
       <nav data-authors aria-label="Autores en revisión" hidden></nav>
       <nav data-courses aria-label="Cursos con resúmenes publicados" hidden></nav>
+      <label data-review-order hidden>Ordenar por
+        <select><option value="recent">Última modificación (más reciente)</option>
+        <option value="oldest">Última modificación (más antigua)</option>
+        <option value="topic">Número de tema (menor a mayor)</option></select>
+      </label>
       <p data-list-status role="status"></p><div data-documents></div><button data-more hidden>Ver más</button>`;
     document.body.appendChild(list);
     list.querySelector('[data-close]').onclick = () => list.close();
@@ -328,6 +333,10 @@
         } finally { loading = false; frame.inert = false; event.target.disabled = false; permanent.querySelector('[data-delete-cancel]').disabled = false; }
     };
     const nameOf = (collection, id) => window.LNEFormacion?.[collection]?.find(item => item.id === id)?.name || id || 'Sin seleccionar';
+    const titleKey = value => String(value || '').replace(/\s+/g, ' ').trim().toLocaleLowerCase('es-PE');
+    const reviewOrder = list.querySelector('[data-review-order]');
+    const orderSelect = reviewOrder.querySelector('select');
+    orderSelect.onchange = () => loadList('EN_REVISION');
     async function loadList(status, offset = 0, reusePublished = false) {
         const generation = ++listGeneration;
         listStatus = status;
@@ -338,6 +347,7 @@
         });
         const folders = list.querySelector('[data-authors]');
         folders.hidden = status !== 'EN_REVISION';
+        reviewOrder.hidden = status !== 'EN_REVISION';
         folders.style.display = status === 'EN_REVISION' ? 'flex' : 'none';
         const courseFolders = list.querySelector('[data-courses]');
         courseFolders.hidden = true;
@@ -398,7 +408,12 @@
                     nextOffset:offset+50 < documents.length ? offset+50 : null };
                 if (selectedCourse === null) message.textContent = grouped.size ? '' : 'No hay resúmenes publicados.';
             } else {
-                data = await api(`?status=${status}&offset=${offset}${status === 'EN_REVISION' && listAuthor ? '&author_id=' + encodeURIComponent(listAuthor) : ''}`);
+                const query = new URLSearchParams({ status, offset });
+                if (status === 'EN_REVISION') {
+                    query.set('order', orderSelect.value);
+                    if (listAuthor) query.set('author_id', listAuthor);
+                }
+                data = await api('?' + query);
             }
             if (generation !== listGeneration) return;
             canPublish = data.canPublish;
@@ -424,7 +439,16 @@
                 const article = document.createElement('article'); article.className = 'summary-workflow-row';
                 const heading = document.createElement('strong'); heading.textContent = item.title;
                 const detail = document.createElement('p');
-                detail.textContent = `${nameOf('areas', item.area_id)} · ${nameOf('courses', item.course_id)} · ${item.summary_templates?.name || 'Sin cartilla'} · Autor: ${item.author_label}`;
+                if (status === 'EN_REVISION') {
+                    const card = item.summary_templates?.name;
+                    const theme = item.topic_number != null ? `Tema ${item.topic_number}` : 'Tema sin número';
+                    const author = data.authors?.find(entry => entry.id === item.author_id)?.name || item.author_label || 'Sin identificar';
+                    detail.textContent = [nameOf('courses', item.course_id),
+                        card && titleKey(card) !== titleKey(item.title) ? `${theme} · ${card}` : theme,
+                        `Enviado por ${author}`].join(' · ');
+                } else {
+                    detail.textContent = `${nameOf('areas', item.area_id)} · ${nameOf('courses', item.course_id)} · ${item.summary_templates?.name || 'Sin cartilla'} · Autor: ${item.author_label}`;
+                }
                 const date = document.createElement('p');
                 date.style.cssText = 'margin:8px 0;color:#46576b;font-weight:600';
                 date.textContent = 'Última modificación · ' + new Date(item.updated_at).toLocaleString('es-PE');
