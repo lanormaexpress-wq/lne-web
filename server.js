@@ -493,7 +493,11 @@ if (dublyoPool) {
             const excerpt = escapeNews(String(lead.document.summary || lead.document.introduction || '').replace(/<[^>]*>/g, '').slice(0, 320));
             html = html.replace(emptyNews, () => `<section class="public-news-initial"><h1>${heading}</h1>${excerpt ? `<p>${excerpt}</p>` : ''}</section>`);
         }
-        const page = { url:req.path, title:'Noticias — La Norma Express', description:'Actualidad jurídica de La Norma Express.', status:200, index:true, standalone:true, html };
+        const article = slug && data?.document;
+        const description = String(article?.summary || article?.subtitle || article?.introduction || 'Actualidad jurídica de La Norma Express.')
+            .replace(/\s+/g,' ').trim().slice(0,240);
+        const page = { url:req.path, title:article?.title || 'Noticias — La Norma Express', description, status:200, index:true, standalone:true, html,
+            ...(article ? { socialType:'article', shareImage:cover ? { url:newsContent.media(article.cover.path) + '?share=1', alt:article.cover.alt || article.title } : null } : {}) };
         if (cover) res.set('Link', `<${cover}>; rel=preload; as=image; fetchpriority=high`);
         res.set('Cache-Control','no-store').type('html').send(publicSeo.render(page));
     });

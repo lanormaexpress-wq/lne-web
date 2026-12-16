@@ -89,7 +89,9 @@ const server=app.listen(0,'127.0.0.1',async()=>{
   assert.equal((await call('/admin/articles/'+other.data.id,'writer','PATCH',{document:doc,revision:1})).status,403,'Writer cannot modify another author');
   assert.equal((await call('/admin/articles/'+id,'writer','DELETE')).status,403);
   const mediaUrl = base+'/media/'+imagePath+'?web=1';
+  const shareUrl = base+'/media/'+imagePath+'?share=1';
   assert.equal((await fetch(mediaUrl)).status,401);
+  assert.equal((await fetch(shareUrl)).status,404);
   const direct=await call('/admin/articles','owner','POST',{document:{...doc,slug:'publicacion-directa',reading_minutes:5,cover:{path:imagePath}},state:'publicado'});
   assert.equal(direct.status,201);assert.equal(direct.data.revision,1);assert.equal(direct.data.state,'publicado');
   assert.equal((await call('/admin/articles','owner','POST',{document:{...doc,slug:'sin-categoria',category:''},state:'publicado'})).status,400);
@@ -109,7 +111,13 @@ const server=app.listen(0,'127.0.0.1',async()=>{
    assert.ok(bytes.length < originalImage.length);
    assert.equal((await sharp(bytes).metadata()).width,1600);
   }
+  const shared = await fetch(shareUrl);
+  assert.equal(shared.headers.get('content-type'),'image/jpeg');
+  const sharedImage = await sharp(Buffer.from(await shared.arrayBuffer())).metadata();
+  assert.equal(sharedImage.width,1200);
+  assert.equal(sharedImage.height,600);
   publications.delete(direct.data.id);
+  assert.equal((await fetch(shareUrl)).status,404);
   assert.equal((await fetch(mediaUrl)).status,401);
   console.log('PASS Noticias: envío directo a revisión, publicación y edición en una operación, permisos y versión única.');
  }catch(e){console.error(e);process.exitCode=1;}finally{server.close();}
